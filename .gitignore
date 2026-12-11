@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+shared/dist/
+server/dist/
+client/dist/
+
+# Environment & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+client/.env
+client/.env.*
+
+# Local SQLite database
+server/data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

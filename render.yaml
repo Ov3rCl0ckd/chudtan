@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: chudtan
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.15.0
+      - key: DISCORD_CLIENT_ID
+        value: "1580763754340163790"
+      - key: VITE_DISCORD_CLIENT_ID
+        value: "1580763754340163790"
+      - key: DISCORD_CLIENT_SECRET
+        sync: false

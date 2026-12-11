@@ -1,0 +1,137 @@
+/**
+ * Zero-dependency 16-bit retro Web Audio synthesizer for Catan Island.
+ * Produces crisp, cozy chiptune & wooden tabletop sound effects.
+ */
+
+const MUTE_KEY = 'catan_sound_muted';
+
+class SoundEngine {
+  private ctx: AudioContext | null = null;
+  private muted: boolean = localStorage.getItem(MUTE_KEY) === 'true';
+
+  private ensureContext(): AudioContext | null {
+    if (this.muted) return null;
+    if (!this.ctx && typeof window !== 'undefined') {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
+  }
+
+  public toggleMute(): boolean {
+    this.muted = !this.muted;
+    localStorage.setItem(MUTE_KEY, String(this.muted));
+    if (!this.muted) this.playClick();
+    return this.muted;
+  }
+
+  private playTone(
+    freq: number,
+    duration: number,
+    type: OscillatorType = 'square',
+    volume = 0.08,
+    delay = 0,
+    slideToFreq?: number
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideToFreq) {
+      osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  /** Subtle crisp pixel UI tick */
+  public playClick() {
+    this.playTone(620, 0.045, 'square', 0.04, 0, 740);
+  }
+
+  /** Wooden dice tumble & rattle */
+  public playDiceRoll() {
+    const clicks = [0, 0.06, 0.13, 0.21, 0.3, 0.4];
+    clicks.forEach((d, i) => {
+      const base = 220 + (i % 3) * 90 + Math.random() * 60;
+      this.playTone(base, 0.045, 'triangle', 0.12, d, base * 0.65);
+      this.playTone(base * 2.1, 0.025, 'square', 0.03, d);
+    });
+  }
+
+  /** Bright 16-bit coin/resource chime */
+  public playResourceGain() {
+    this.playTone(587.33, 0.09, 'square', 0.055, 0);     // D5
+    this.playTone(880.0, 0.14, 'square', 0.06, 0.07);    // A5
+  }
+
+  /** Tactile wooden placement thud + crisp pop for Road / Settlement / City */
+  public playBuild() {
+    this.playTone(170, 0.08, 'triangle', 0.16, 0, 95);
+    this.playTone(340, 0.09, 'square', 0.06, 0.05, 440);
+  }
+
+  /** Warm merchant chime for completed Bank or Player trade */
+  public playTrade() {
+    this.playTone(523.25, 0.09, 'triangle', 0.11, 0);     // C5
+    this.playTone(659.25, 0.09, 'triangle', 0.11, 0.08);  // E5
+    this.playTone(783.99, 0.16, 'triangle', 0.12, 0.16);  // G5
+  }
+
+  /** Dramatic retro robber / 7-rolled / steal sound */
+  public playRobber() {
+    this.playTone(311.13, 0.14, 'sawtooth', 0.065, 0, 277.18);   // Eb4 -> C#4
+    this.playTone(233.08, 0.26, 'sawtooth', 0.07, 0.14, 185.0);  // Bb3 -> F#3
+  }
+
+  /** Mystical sparkling chime for Development Cards */
+  public playDevCard() {
+    this.playTone(659.25, 0.08, 'triangle', 0.09, 0);     // E5
+    this.playTone(783.99, 0.08, 'triangle', 0.09, 0.07);  // G5
+    this.playTone(1046.5, 0.18, 'triangle', 0.1, 0.14);   // C6
+  }
+
+  /** Gentle two-note chime when it becomes your turn */
+  public playYourTurn() {
+    this.playTone(440, 0.09, 'triangle', 0.08, 0);        // A4
+    this.playTone(659.25, 0.15, 'triangle', 0.09, 0.09);  // E5
+  }
+
+  /** Triumphant 16-bit victory fanfare */
+  public playVictory() {
+    const notes: Array<[number, number, number]> = [
+      [523.25, 0.11, 0],     // C5
+      [659.25, 0.11, 0.11],  // E5
+      [783.99, 0.11, 0.22],  // G5
+      [1046.5, 0.35, 0.34],  // C6
+      [783.99, 0.11, 0.55],  // G5
+      [1046.5, 0.45, 0.67],  // C6
+    ];
+    for (const [freq, dur, delay] of notes) {
+      this.playTone(freq, dur, 'square', 0.065, delay);
+      this.playTone(freq / 2, dur, 'triangle', 0.08, delay);
+    }
+  }
+}
+
+export const sound = new SoundEngine();
