@@ -182,7 +182,7 @@ export default function App() {
     return (
       <div className="h-full w-full bg-[radial-gradient(circle_at_30%_20%,_#3d2a1c_0%,_#1a120c_70%,_#0e0906_100%)] text-[#f5efe6] flex flex-col items-center justify-center p-3 text-center select-none border-2 border-amber-500/50">
         <div className="text-base font-black tracking-tight text-amber-50 font-pixel-title">
-          CATAN <span className="text-amber-400">ISLAND</span>
+          CHUD<span className="text-amber-400">TAN</span>
         </div>
 
         {inGame && current ? (

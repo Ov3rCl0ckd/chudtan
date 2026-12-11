@@ -471,7 +471,7 @@ export const Lobby: React.FC<LobbyProps> = ({
             </div>
             <div>
               <h1 className="text-4xl font-black tracking-tight text-amber-50">
-                CATAN <span className="text-amber-400">ISLAND</span>
+                CHUD<span className="text-amber-400">TAN</span>
               </h1>
               <div className="flex items-center gap-2.5 mt-1">
                 <div className="flex -space-x-1">
