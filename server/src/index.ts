@@ -77,5 +77,5 @@ if (fs.existsSync(clientDist)) {
 }
 
 httpServer.listen(PORT, () => {
-  console.log(`🏝️  Catan Server listening on http://localhost:${PORT}`);
+  console.log(`🏝️  Chudtan Server listening on http://localhost:${PORT}`);
 });

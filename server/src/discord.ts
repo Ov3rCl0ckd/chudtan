@@ -86,7 +86,7 @@ export async function postMatchToDiscordWebhook(record: MatchRecord) {
   });
 
   const payload = {
-    username: 'Catan Island',
+    username: 'Chudtan',
     embeds: [
       {
         title: `🏆 ${record.winnerName} conquered ${mapName}!`,
