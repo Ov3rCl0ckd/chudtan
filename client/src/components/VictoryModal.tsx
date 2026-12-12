@@ -40,7 +40,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         <div className="mt-5 space-y-2 text-left">
           {sorted.map((p, idx) => {
             const totalVp = p.victoryPoints + p.secretVictoryPoints;
-            const standing = matchRecord?.standings.find((s) => s.playerId === p.id);
+            void matchRecord;
             return (
               <div
                 key={p.id}
@@ -71,17 +71,12 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  {standing && !p.isBot && (
-                    <span
-                      className={`text-xs font-bold ${
-                        standing.eloDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {standing.eloDelta >= 0 ? '+' : ''}
-                      {standing.eloDelta} ELO
+                  {idx === 0 && !p.isBot && (
+                    <span className="text-xs font-bold text-emerald-400">
+                      +1 Win
                     </span>
                   )}
-                  <span className="font-extrabold text-amber-400">{totalVp} VP</span>
+                  <span className="font-extrabold text-amber-400">{totalVp} Points</span>
                 </div>
               </div>
             );

@@ -79,10 +79,8 @@ export async function postMatchToDiscordWebhook(record: MatchRecord) {
   const mapName = MAP_DEFINITIONS[record.mapId]?.name || record.mapId;
   const lines = record.standings.map((s, idx) => {
     const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-    const delta = !s.isBot
-      ? ` (${s.eloDelta >= 0 ? '+' : ''}${s.eloDelta} ELO)`
-      : ' (Bot)';
-    return `${medal} **${s.name}** — **${s.vp} VP**${delta}`;
+    const tag = s.isBot ? ' (Bot)' : idx === 0 ? ' (+1 Win)' : '';
+    return `${medal} **${s.name}** — **${s.vp} Points**${tag}`;
   });
 
   const payload = {

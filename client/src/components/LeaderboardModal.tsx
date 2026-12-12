@@ -120,10 +120,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                     <tr className="text-xs uppercase text-slate-400 border-b border-slate-800">
                       <th className="py-2.5 px-3">Rank</th>
                       <th className="py-2.5 px-3">Player</th>
-                      <th className="py-2.5 px-3 text-right">ELO</th>
                       <th className="py-2.5 px-3 text-right">Wins</th>
+                      <th className="py-2.5 px-3 text-right">Points</th>
                       <th className="py-2.5 px-3 text-right">Games</th>
-                      <th className="py-2.5 px-3 text-right">Win %</th>
                       <th className="py-2.5 px-3 text-right" title="Longest Road / Largest Army">
                         Awards
                       </th>
@@ -146,10 +145,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                 <img
                                   src={entry.avatarUrl}
                                   alt=""
-                                  className="w-7 h-7 rounded-full border border-slate-600"
+                                  className="w-7 h-7 border border-slate-600"
                                 />
                               ) : (
-                                <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold">
+                                <div className="w-7 h-7 bg-slate-700 flex items-center justify-center text-xs font-bold">
                                   {entry.name.slice(0, 2).toUpperCase()}
                                 </div>
                               )}
@@ -157,25 +156,24 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                                 <div className="font-semibold text-white flex items-center gap-1.5">
                                   {entry.name}
                                   {entry.isDiscord && (
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                    <span className="text-[10px] px-1.5 py-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                                       Discord
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-xs text-slate-400">{entry.totalVp} Total VP</div>
+                                <div className="text-xs text-slate-400">{winRate}% Win Rate</div>
                               </div>
                             </div>
                           </td>
                           <td className="py-3 px-3 text-right font-extrabold text-amber-400">
-                            {entry.elo}
-                          </td>
-                          <td className="py-3 px-3 text-right text-emerald-400 font-semibold">
                             {entry.wins}
+                          </td>
+                          <td className="py-3 px-3 text-right text-emerald-400 font-bold">
+                            {entry.totalVp}
                           </td>
                           <td className="py-3 px-3 text-right text-slate-300">
                             {entry.gamesPlayed}
                           </td>
-                          <td className="py-3 px-3 text-right text-slate-300">{winRate}%</td>
                           <td className="py-3 px-3 text-right">
                             <span className="inline-flex items-center gap-2 text-xs text-slate-400">
                               <span className="inline-flex items-center gap-0.5" title="Longest Road">

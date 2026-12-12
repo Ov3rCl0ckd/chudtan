@@ -297,7 +297,7 @@ export function getLeaderboard(limit = 50, groupId?: string): LeaderboardEntry[]
                     longest_road_awards, largest_army_awards, last_played_at
              FROM group_stats
              WHERE group_id = ? AND games_played > 0
-             ORDER BY elo DESC, wins DESC, total_vp DESC
+             ORDER BY wins DESC, total_vp DESC, games_played ASC
              LIMIT ?`
           )
           .all(groupId, limit) as Array<Record<string, unknown>>)
@@ -307,7 +307,7 @@ export function getLeaderboard(limit = 50, groupId?: string): LeaderboardEntry[]
                     longest_road_awards, largest_army_awards, last_played_at
              FROM players
              WHERE games_played > 0
-             ORDER BY elo DESC, wins DESC, total_vp DESC
+             ORDER BY wins DESC, total_vp DESC, games_played ASC
              LIMIT ?`
           )
           .all(limit) as Array<Record<string, unknown>>);
