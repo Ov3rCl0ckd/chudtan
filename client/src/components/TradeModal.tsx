@@ -287,7 +287,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   >
                     <ResourceIcon type={r} className="w-6 h-6" />
                     <span className="text-[10px] font-bold text-emerald-200 mt-0.5 truncate max-w-full">
-                      +{RESOURCE_META[r].label.slice(0, 4)}
+                      {r === 'wood' ? 'Wood' : RESOURCE_META[r].label}
                     </span>
                   </button>
                 );

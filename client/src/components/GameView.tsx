@@ -233,11 +233,19 @@ export const GameView: React.FC<GameViewProps> = ({
   const [eventBanner, setEventBanner] = useState<{
     id: string;
     text: string;
-    kind: 'steal' | 'trade' | 'robber7';
+    kind: 'steal' | 'trade' | 'robber7' | 'award';
   } | null>(null);
   const lastSeenLogIdRef = useRef<string | null>(
     state.logs.length > 0 ? state.logs[state.logs.length - 1].id : null
   );
+  const prevLongestRoadRef = useRef<string | null>(
+    state.players.find((p) => p.hasLongestRoad)?.id || null
+  );
+  const prevLargestArmyRef = useRef<string | null>(
+    state.players.find((p) => p.hasLargestArmy)?.id || null
+  );
+  const prevTradeIdsRef = useRef<Set<string>>(new Set(state.activeTrades.map((t) => t.id)));
+  const lastTickSecRef = useRef<number | null>(null);
 
   const mePlayer = state.players.find((p) => p.id === myPlayerId);
   const isSpectator = !mePlayer;
@@ -256,11 +264,79 @@ export const GameView: React.FC<GameViewProps> = ({
     const update = () => {
       const diff = Math.max(0, Math.ceil((state.turnDeadline! - Date.now()) / 1000));
       setTimerSecondsLeft(diff);
+      if (isMyTurn && diff > 0 && diff <= 5 && lastTickSecRef.current !== diff) {
+        lastTickSecRef.current = diff;
+        sound.playTimerTick();
+      }
     };
     update();
     const id = setInterval(update, 250);
     return () => clearInterval(id);
-  }, [state.turnDeadline, state.settings.turnTimerSeconds]);
+  }, [state.turnDeadline, state.settings.turnTimerSeconds, isMyTurn]);
+
+  // 4. Longest Road & Largest Army Claim/Steal Animated Banner + Fanfare SFX
+  useEffect(() => {
+    const lrHolder = state.players.find((p) => p.hasLongestRoad) || null;
+    if (lrHolder && lrHolder.id !== prevLongestRoadRef.current) {
+      const stolen = prevLongestRoadRef.current !== null;
+      const id = `lr_${Date.now()}`;
+      sound.playAward();
+      setEventBanner({
+        id,
+        text: `🛣️ ${lrHolder.name} ${stolen ? 'stole' : 'claimed'} Longest Road (+2 VP)!`,
+        kind: 'award',
+      });
+      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 2800);
+    }
+    prevLongestRoadRef.current = lrHolder?.id || null;
+
+    const laHolder = state.players.find((p) => p.hasLargestArmy) || null;
+    if (laHolder && laHolder.id !== prevLargestArmyRef.current) {
+      const stolen = prevLargestArmyRef.current !== null;
+      const id = `la_${Date.now()}`;
+      sound.playAward();
+      setEventBanner({
+        id,
+        text: `⚔️ ${laHolder.name} ${stolen ? 'stole' : 'claimed'} Largest Army (+2 VP)!`,
+        kind: 'award',
+      });
+      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 2800);
+    }
+    prevLargestArmyRef.current = laHolder?.id || null;
+  }, [state.players]);
+
+  // 5. Incoming Trade Offer Ping SFX
+  useEffect(() => {
+    const prev = prevTradeIdsRef.current;
+    for (const tr of state.activeTrades) {
+      if (!prev.has(tr.id) && tr.fromPlayerId !== myPlayerId) {
+        sound.playTradeOffer();
+        break;
+      }
+    }
+    prevTradeIdsRef.current = new Set(state.activeTrades.map((t) => t.id));
+  }, [state.activeTrades, myPlayerId]);
+
+  // 6. Keyboard Shortcuts: Space = Roll Dice / End Turn, M = Mute/Unmute
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'KeyM') {
+        setMuted(sound.toggleMute());
+      } else if (e.code === 'Space' && isMyTurn && !tradeOpen && !devModal && !wildcardPickerOpen) {
+        if (state.phase === 'roll') {
+          e.preventDefault();
+          onRollDice();
+        } else if (state.phase === 'main') {
+          e.preventDefault();
+          onEndTurn();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMyTurn, state.phase, tradeOpen, devModal, wildcardPickerOpen, onRollDice, onEndTurn]);
 
   useEffect(() => {
     setBuildMode('none');
@@ -455,7 +531,7 @@ export const GameView: React.FC<GameViewProps> = ({
         <div className="pointer-events-none absolute top-3 inset-x-3 z-20 flex items-center justify-between gap-3">
           {/* Left: Room & Map Pill */}
           <div
-            className="pixel-panel-sm pointer-events-auto ml-36 hidden lg:flex items-center gap-2.5 px-3.5 py-2 border-2 text-xs"
+            className="pixel-panel-sm pointer-events-auto ml-32 hidden xl:flex items-center gap-2 px-3 py-1.5 border-2 text-xs whitespace-nowrap shrink-0"
             style={{ backgroundColor: mapTheme.panelBg, borderColor: mapTheme.borderColor }}
           >
             <span className="text-base leading-none">{mapTheme.flag}</span>
@@ -489,9 +565,9 @@ export const GameView: React.FC<GameViewProps> = ({
             )}
           </div>
 
-          {/* Center: Big Readable Turn Banner */}
+          {/* Center: Big Readable Single-Line Turn Banner */}
           <div
-            className="pixel-panel pointer-events-auto mx-auto flex items-center gap-2.5 px-4 py-2 text-xs md:text-sm font-bold border-2 transition-all"
+            className="pixel-panel pointer-events-auto mx-auto flex items-center gap-2 px-4 py-1.5 text-xs md:text-sm font-bold border-2 transition-all whitespace-nowrap shrink-0"
             style={
               isMyTurn
                 ? {
@@ -605,12 +681,14 @@ export const GameView: React.FC<GameViewProps> = ({
             onHexClick={onMoveRobber}
           />
 
-          {/* Animated Event Banner (Steal / Trade / 7-Robber) */}
+          {/* Animated Event Banner (Steal / Trade / 7-Robber / Longest Road & Largest Army) */}
           {eventBanner && (
             <div
               key={eventBanner.id}
-              className={`anim-banner-pop pixel-panel pointer-events-none absolute top-16 left-1/2 z-40 px-5 py-2.5 border-2 text-xs md:text-sm font-black whitespace-nowrap shadow-2xl ${
-                eventBanner.kind === 'trade'
+              className={`anim-banner-pop pixel-panel pointer-events-none absolute top-[68px] left-1/2 z-40 px-5 py-2.5 border-2 text-xs md:text-sm font-black whitespace-nowrap shadow-2xl ${
+                eventBanner.kind === 'award'
+                  ? 'bg-amber-400/95 border-amber-100 text-[#1c140d]'
+                  : eventBanner.kind === 'trade'
                   ? 'bg-emerald-600/95 border-emerald-200 text-white'
                   : 'bg-rose-600/95 border-rose-200 text-white'
               }`}
@@ -619,8 +697,8 @@ export const GameView: React.FC<GameViewProps> = ({
             </div>
           )}
 
-          {/* Clickable Floating Dice Widget + Roll Distribution Popover */}
-          <div className="absolute top-16 right-4 z-30 flex flex-col items-end gap-2">
+          {/* Clickable Floating Dice Widget + Roll Distribution Popover (positioned cleanly below top bar!) */}
+          <div className="absolute top-[64px] right-4 z-30 flex flex-col items-end gap-2">
             <button
               onClick={() => setShowDiceStats((s) => !s)}
               className={`pixel-panel flex items-center gap-2.5 border-2 px-3 py-2 cursor-pointer transition-transform hover:brightness-110 ${
@@ -944,18 +1022,18 @@ export const GameView: React.FC<GameViewProps> = ({
             </div>
           )}
 
-          {/* Bottom-Left Horizontal HUD Dock: Resource Hand + Dev Cards + Actions (tucked in bottom-left corner, never covering center map!) */}
+          {/* Bottom-Left Horizontal HUD Dock: Resource Hand + Dev Cards + Actions (single row, never overlaps Trade/Robber popups!) */}
           {!isSpectator && (
           <div className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[calc(100%-24px)]">
             <div
-              className="pixel-panel pointer-events-auto flex flex-wrap items-center gap-2 border-2 p-2"
+              className="pixel-panel pointer-events-auto flex flex-nowrap items-center gap-2 border-2 p-2 overflow-x-auto"
               style={{
                 backgroundColor: mapTheme.panelBg,
                 borderColor: mapTheme.borderColor,
               }}
             >
               {/* Resource Hand + Dev Cards in a single horizontal strip */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {RESOURCES.map((r) => {
                   const count = me.resources[r];
                   const theme = CARD_THEMES[r];
@@ -963,7 +1041,7 @@ export const GameView: React.FC<GameViewProps> = ({
                   return (
                     <div
                       key={r}
-                      className={`pixel-card relative w-[54px] h-[76px] ${theme.face} border-2 ${theme.ring} flex flex-col items-center transition-transform hover:-translate-y-1 ${
+                      className={`pixel-card relative w-[56px] h-[76px] ${theme.face} border-2 ${theme.ring} flex flex-col items-center transition-transform hover:-translate-y-1 ${
                         count === 0 ? 'opacity-50 grayscale-[45%]' : ''
                       } ${
                         delta
@@ -987,9 +1065,9 @@ export const GameView: React.FC<GameViewProps> = ({
                         </span>
                       )}
                       <div
-                        className={`w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-white leading-none ${theme.header}`}
+                        className={`w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-tight text-white leading-none ${theme.header}`}
                       >
-                        {RESOURCE_META[r].label.slice(0, 5)}
+                        {RESOURCE_META[r].label}
                       </div>
                       <div className="flex-1 w-full flex items-center justify-center p-0.5">
                         <ResourceIcon type={r} className="w-8 h-8" />
@@ -1178,7 +1256,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
               {/* Action Controls inline to the right of the cards */}
               {isMyTurn && (state.phase === 'roll' || state.phase === 'main') && (
-                <div className="flex items-center gap-1.5 pl-2 border-l-2 border-white/15">
+                <div className="flex items-center gap-1.5 pl-2 border-l-2 border-white/15 shrink-0">
                   {state.phase === 'roll' && (
                     <>
                       <button
@@ -1217,7 +1295,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       >
                         <div className="flex items-center gap-1">
                           <Route className="w-3.5 h-3.5" />
-                          <span>Road</span>
+                          <span>Road ({me.roadsLeft})</span>
                         </div>
                         <div className="flex gap-0.5 mt-1">
                           <ResourceIcon type="wood" className="w-3.5 h-3.5" />
@@ -1239,7 +1317,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       >
                         <div className="flex items-center gap-1">
                           <Home className="w-3.5 h-3.5" />
-                          <span>Settle</span>
+                          <span>Settle ({me.settlementsLeft})</span>
                         </div>
                         <div className="flex gap-0.5 mt-1">
                           <ResourceIcon type="wood" className="w-3 h-3" />
@@ -1261,7 +1339,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       >
                         <div className="flex items-center gap-1">
                           <Building2 className="w-3.5 h-3.5" />
-                          <span>City</span>
+                          <span>City ({me.citiesLeft})</span>
                         </div>
                         <div className="flex items-center gap-0.5 mt-1 text-[10px] text-amber-200">
                           <ResourceIcon type="wheat" className="w-3 h-3" />2
@@ -1368,8 +1446,17 @@ export const GameView: React.FC<GameViewProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="px-2.5 py-0.5 rounded-lg bg-[#140f0b] border border-amber-500/40 text-sm font-black text-amber-400 shrink-0">
-                      {shownVp} VP
+                    <div
+                      className="px-2.5 py-0.5 rounded-lg bg-[#140f0b] border border-amber-500/40 text-sm font-black text-amber-400 shrink-0"
+                      title={
+                        isMe && p.secretVictoryPoints > 0
+                          ? `${p.victoryPoints} public VP + ${p.secretVictoryPoints} secret VP Dev Card(s) = ${shownVp} total VP`
+                          : `${shownVp} Victory Points`
+                      }
+                    >
+                      {isMe && p.secretVictoryPoints > 0
+                        ? `${p.victoryPoints} (${shownVp}) VP`
+                        : `${shownVp} VP`}
                     </div>
                   </div>
 
