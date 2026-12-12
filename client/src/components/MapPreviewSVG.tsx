@@ -93,7 +93,11 @@ export const MapPreviewSVG: React.FC<MapPreviewSVGProps> = ({
             <g key={hex.id}>
               <polygon
                 points={pts}
-                fill={MINI_TERRAIN_FILL[hex.terrain]}
+                fill={
+                  mapId === 'japan' && hex.terrain === 'forest'
+                    ? '#f472b6'
+                    : MINI_TERRAIN_FILL[hex.terrain]
+                }
                 stroke={hex.terrain === 'sea' ? '#166d98' : '#f1dfb9'}
                 strokeWidth={3}
               />

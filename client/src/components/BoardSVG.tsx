@@ -241,6 +241,189 @@ function renderPixelTerrainArt(terrain: TerrainType, cx: number, cy: number, has
   }
 }
 
+function renderThemedRobber(mapId: string) {
+  switch (mapId) {
+    case 'uk':
+      // UK Roadman: Full black Nike Tech Fleece tracksuit, bally/hood, tiny white swoosh & pixel knife!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          {/* Tracksuit legs & trainers */}
+          <rect x="-8" y="8" width="6" height="8" fill="#18181b" />
+          <rect x="2" y="8" width="6" height="8" fill="#18181b" />
+          <rect x="-9" y="14" width="7" height="3" fill="#f8fafc" />
+          <rect x="2" y="14" width="7" height="3" fill="#f8fafc" />
+          {/* Tech Fleece jacket + grey chest seam + white Nike swoosh */}
+          <rect x="-11" y="-4" width="22" height="13" fill="#09090b" />
+          <rect x="-10" y="-3" width="20" height="4" fill="#27272a" />
+          <rect x="-10" y="1" width="20" height="1.5" fill="#52525b" />
+          {/* Tiny white swoosh on chest */}
+          <rect x="3" y="-1" width="5" height="1.5" fill="#ffffff" />
+          <rect x="2" y="-2" width="2" height="1.5" fill="#ffffff" />
+          {/* Hood + black bally (ski mask) + eyes */}
+          <rect x="-8" y="-16" width="16" height="12" fill="#18181b" />
+          <rect x="-6" y="-13" width="12" height="8" fill="#09090b" />
+          <rect x="-4" y="-10" width="8" height="3" fill="#f5d0a9" />
+          <rect x="-3" y="-9.5" width="2" height="2" fill="#09090b" />
+          <rect x="1" y="-9.5" width="2" height="2" fill="#09090b" />
+          {/* Pixel knife / shank in right hand */}
+          <rect x="10" y="1" width="4" height="4" fill="#44403c" />
+          <rect x="14" y="-1" width="8" height="3" fill="#e2e8f0" />
+          <rect x="20" y="0" width="3" height="2" fill="#ffffff" />
+        </g>
+      );
+
+    case 'usa':
+      // Wild West Cowboy Outlaw: cowboy hat, red bandana, brown duster & pixel revolver!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          {/* Brown duster coat & leather boots */}
+          <rect x="-10" y="-2" width="20" height="16" fill="#78350f" />
+          <rect x="-7" y="-2" width="14" height="14" fill="#92400e" />
+          <rect x="-3" y="4" width="6" height="3" fill="#fbbf24" />
+          {/* Face + red outlaw bandana */}
+          <rect x="-6" y="-12" width="12" height="10" fill="#fde68a" />
+          <rect x="-7" y="-7" width="14" height="6" fill="#dc2626" />
+          <rect x="-4" y="-10.5" width="2.5" height="2" fill="#1c1917" />
+          <rect x="1.5" y="-10.5" width="2.5" height="2" fill="#1c1917" />
+          {/* Wide Cowboy Hat */}
+          <rect x="-13" y="-15" width="26" height="3.5" fill="#451a03" />
+          <rect x="-8" y="-21" width="16" height="7" fill="#78350f" />
+          <rect x="-8" y="-16" width="16" height="2" fill="#dc2626" />
+          {/* Pixel Revolver */}
+          <rect x="10" y="1" width="3" height="5" fill="#451a03" />
+          <rect x="10" y="-1" width="10" height="3" fill="#94a3b8" />
+          <rect x="12" y="-1" width="3" height="2" fill="#475569" />
+        </g>
+      );
+
+    case 'japan':
+      // Shadow Shinobi Ninja: black shinobi suit, crimson headband & katana!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          {/* Katana blade & hilt across back */}
+          <rect x="6" y="-20" width="3" height="10" fill="#e2e8f0" />
+          <rect x="9" y="-22" width="3" height="6" fill="#f8fafc" />
+          <rect x="4" y="-12" width="6" height="2.5" fill="#fbbf24" />
+          {/* Shinobi tunic & red sash */}
+          <rect x="-10" y="-2" width="20" height="16" fill="#0f172a" />
+          <rect x="-10" y="4" width="20" height="3" fill="#dc2626" />
+          {/* Ninja cowl + red headband + sharp eyes */}
+          <rect x="-7" y="-15" width="14" height="13" fill="#09090b" />
+          <rect x="-8" y="-14" width="16" height="3" fill="#ef4444" />
+          <rect x="-12" y="-13" width="4" height="2" fill="#ef4444" />
+          <rect x="-5" y="-10" width="10" height="3.5" fill="#fde68a" />
+          <rect x="-3.5" y="-9.5" width="2.5" height="2" fill="#09090b" />
+          <rect x="1" y="-9.5" width="2.5" height="2" fill="#09090b" />
+        </g>
+      );
+
+    case 'italy':
+      // 1920s Mafia Don: pinstripe suit, fedora, red rose & Tommy gun!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          {/* Pinstripe suit + white shirt/tie + red lapel rose */}
+          <rect x="-10" y="-2" width="20" height="16" fill="#1e293b" />
+          <rect x="-7" y="-2" width="1.5" height="16" fill="#475569" />
+          <rect x="5.5" y="-2" width="1.5" height="16" fill="#475569" />
+          <rect x="-2" y="-2" width="4" height="8" fill="#f8fafc" />
+          <rect x="-1" y="-1" width="2" height="7" fill="#0f172a" />
+          <rect x="3" y="0" width="3" height="3" fill="#ef4444" />
+          {/* Face + sunglasses */}
+          <rect x="-6" y="-12" width="12" height="10" fill="#fde68a" />
+          <rect x="-5" y="-10" width="4.5" height="3" fill="#09090b" />
+          <rect x="0.5" y="-10" width="4.5" height="3" fill="#09090b" />
+          {/* Fedora */}
+          <rect x="-11" y="-14" width="22" height="3" fill="#0f172a" />
+          <rect x="-7" y="-20" width="14" height="6" fill="#1e293b" />
+          <rect x="-7" y="-15.5" width="14" height="2" fill="#f8fafc" />
+          {/* Tommy Gun with drum mag */}
+          <rect x="9" y="2" width="12" height="3" fill="#334155" />
+          <rect x="13" y="4" width="5" height="5" fill="#1e293b" />
+          <rect x="7" y="3" width="4" height="3" fill="#78350f" />
+        </g>
+      );
+
+    case 'archipelago':
+      // Pirate Captain: tricorn hat with skull, red coat, eyepatch & cutlass!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          <rect x="-10" y="-2" width="20" height="16" fill="#991b1b" />
+          <rect x="-10" y="5" width="20" height="3" fill="#1c1917" />
+          <rect x="-2" y="5" width="4" height="3" fill="#fbbf24" />
+          <rect x="-6" y="-12" width="12" height="10" fill="#fde68a" />
+          <rect x="-5" y="-10" width="4" height="3" fill="#09090b" />
+          <rect x="1" y="-9.5" width="2.5" height="2" fill="#09090b" />
+          {/* Tricorn Pirate Hat */}
+          <rect x="-12" y="-16" width="24" height="5" fill="#0c0a09" />
+          <rect x="-8" y="-20" width="16" height="5" fill="#1c1917" />
+          <rect x="-2" y="-18" width="4" height="3" fill="#f8fafc" />
+          {/* Cutlass */}
+          <rect x="10" y="0" width="3" height="5" fill="#fbbf24" />
+          <rect x="12" y="-6" width="3" height="8" fill="#e2e8f0" />
+        </g>
+      );
+
+    case 'desert_oasis':
+      // Desert Sand Raider: turban, desert veil & curved scimitar!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          <rect x="-10" y="-2" width="20" height="16" fill="#b45309" />
+          <rect x="-8" y="0" width="16" height="12" fill="#d97706" />
+          <rect x="-6" y="-12" width="12" height="10" fill="#f5d0a9" />
+          <rect x="-7" y="-7" width="14" height="5" fill="#fef3c7" />
+          <rect x="-3.5" y="-10" width="2.5" height="2" fill="#09090b" />
+          <rect x="1" y="-10" width="2.5" height="2" fill="#09090b" />
+          {/* Turban + gold jewel */}
+          <rect x="-9" y="-19" width="18" height="8" fill="#fef9c3" />
+          <rect x="-2" y="-17" width="4" height="4" fill="#dc2626" />
+          {/* Scimitar */}
+          <rect x="10" y="1" width="3" height="4" fill="#78350f" />
+          <rect x="12" y="-5" width="4" height="7" fill="#fcd34d" />
+        </g>
+      );
+
+    case 'gold_rush':
+      // El Dorado Treasure Bandit: gold conquistador helm + loot sack!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          <rect x="-10" y="-2" width="20" height="16" fill="#334155" />
+          <rect x="-7" y="0" width="14" height="10" fill="#64748b" />
+          <rect x="-6" y="-12" width="12" height="10" fill="#fde68a" />
+          <rect x="-4" y="-10" width="2.5" height="2" fill="#09090b" />
+          <rect x="1.5" y="-10" width="2.5" height="2" fill="#09090b" />
+          {/* Gold Conquistador Helm + red plume */}
+          <rect x="-11" y="-15" width="22" height="3" fill="#eab308" />
+          <rect x="-7" y="-20" width="14" height="6" fill="#facc15" />
+          <rect x="-2" y="-23" width="5" height="4" fill="#ef4444" />
+          {/* Gold loot sack */}
+          <rect x="9" y="2" width="9" height="11" fill="#ca8a04" />
+          <rect x="11" y="4" width="5" height="5" fill="#fde047" />
+        </g>
+      );
+
+    default:
+      // Classic Medieval Hooded Bandit
+      return (
+        <g>
+          <rect x="-12" y="14" width="24" height="5" fill="#000000" opacity={0.5} />
+          <rect x="-10" y="-2" width="20" height="16" fill="#1c1917" />
+          <rect x="-8" y="-4" width="16" height="4" fill="#292524" />
+          <rect x="-7" y="-15" width="14" height="11" fill="#0c0a09" />
+          <rect x="-4" y="-11" width="3" height="3" fill="#ef4444" />
+          <rect x="2" y="-11" width="3" height="3" fill="#ef4444" />
+          <rect x="-7" y="-16" width="14" height="2" fill="#e7e5e4" />
+        </g>
+      );
+  }
+}
+
 export const BoardSVG: React.FC<BoardSVGProps> = ({
   state,
   myPlayerId,
@@ -437,8 +620,9 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
       >
         <defs>
           {/* Pixelated 16-bit PNG Tile Patterns (objectBoundingBox fills each hex cleanly!) */}
-          {(['forest', 'hills', 'pasture', 'fields', 'mountains', 'desert', 'gold'] as const).map(
-            (t) => (
+          {(
+            ['forest', 'forest_japan', 'hills', 'pasture', 'fields', 'mountains', 'desert', 'gold'] as const
+          ).map((t) => (
               <pattern
                 key={`pat_${t}`}
                 id={`tile-png-${t}`}
@@ -604,8 +788,20 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
               >
                 <polygon
                   points={points}
-                  fill={hex.terrain === 'sea' ? pal.base : `url(#tile-png-${hex.terrain})`}
-                  stroke={isRobberTarget ? '#ff2a6d' : pal.edge}
+                  fill={
+                    hex.terrain === 'sea'
+                      ? pal.base
+                      : board.mapId === 'japan' && hex.terrain === 'forest'
+                      ? 'url(#tile-png-forest_japan)'
+                      : `url(#tile-png-${hex.terrain})`
+                  }
+                  stroke={
+                    isRobberTarget
+                      ? '#ff2a6d'
+                      : board.mapId === 'japan' && hex.terrain === 'forest'
+                      ? '#db2777'
+                      : pal.edge
+                  }
                   strokeWidth={isRobberTarget ? 4.5 : 3}
                   shapeRendering="crispEdges"
                   className={isRobberTarget ? 'hover:brightness-125' : ''}
@@ -692,23 +888,14 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                   </g>
                 )}
 
-                {/* 16-Bit Pixel Bandit Robber */}
+                {/* 16-Bit Map-Themed Pixel Robber */}
                 {hex.hasRobber && (
                   <g
                     transform={`translate(${cx + 24}, ${cy + 12})`}
                     filter="url(#pixelShadow)"
                     shapeRendering="crispEdges"
                   >
-                    <rect x="-12" y="14" width="24" height="5" fill="#000000" opacity={0.5} />
-                    {/* Cloak body */}
-                    <rect x="-10" y="-2" width="20" height="16" fill="#1c1917" />
-                    <rect x="-8" y="-4" width="16" height="4" fill="#292524" />
-                    {/* Hood & glowing red bandit eyes */}
-                    <rect x="-7" y="-15" width="14" height="11" fill="#0c0a09" />
-                    <rect x="-4" y="-11" width="3" height="3" fill="#ef4444" />
-                    <rect x="2" y="-11" width="3" height="3" fill="#ef4444" />
-                    {/* White pixel outline accent */}
-                    <rect x="-7" y="-16" width="14" height="2" fill="#e7e5e4" />
+                    {renderThemedRobber(board.mapId)}
                   </g>
                 )}
               </g>

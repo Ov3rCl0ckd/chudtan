@@ -599,6 +599,38 @@ export function moveRobber(state: GameState, playerId: string, hexId: string): E
   return { ok: true };
 }
 
+function formatRobberyMessage(mapId: GameState['settings']['mapId'], thief: string, victim: string): string {
+  const lines: Record<string, string[]> = {
+    uk: [
+      `🔪 Get cheffed mate! ${thief} ran ${victim}'s pockets!`,
+      `🔪 Bruv! ${thief} taxed ${victim} on ends!`,
+    ],
+    usa: [
+      `🤠 Reach for the sky! ${thief} stuck up ${victim} at high noon!`,
+      `🤠 Howdy partner! ${thief} robbed ${victim} blind!`,
+    ],
+    japan: [
+      `🥷 Nothing personnel kid — ${thief} shadow-stepped ${victim}!`,
+      `🥷 ${thief} struck from the blossoms and robbed ${victim}!`,
+    ],
+    italy: [
+      `🤌 ${thief} made ${victim} an offer they couldn't refuse!`,
+      `🤌 Capisce? ${thief} collected protection money from ${victim}!`,
+    ],
+    archipelago: [
+      `🏴‍☠️ Ahoy! ${thief} boarded ${victim} and took their loot!`,
+    ],
+    desert_oasis: [
+      `🏜️ ${thief} ambushed ${victim}'s caravan in the dunes!`,
+    ],
+    gold_rush: [
+      `💰 ${thief} plundered ${victim}'s gold stash!`,
+    ],
+  };
+  const choices = lines[mapId] || [`🦹 Stand and deliver! ${thief} robbed ${victim}!`];
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
 export function stealFromPlayer(
   state: GameState,
   playerId: string,
@@ -622,7 +654,12 @@ export function stealFromPlayer(
     const stolen = pool[Math.floor(Math.random() * pool.length)];
     victim.resources[stolen] -= 1;
     current.resources[stolen] += 1;
-    addLog(state, `${current.name} stole 1 resource card from ${victim.name}.`, 'robber', current);
+    addLog(
+      state,
+      formatRobberyMessage(state.settings.mapId, current.name, victim.name),
+      'robber',
+      current
+    );
   }
 
   state.stealCandidates = [];
