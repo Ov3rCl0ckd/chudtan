@@ -606,8 +606,7 @@ function formatRobberyMessage(mapId: GameState['settings']['mapId'], thief: stri
       `🔪 Bruv! ${thief} taxed ${victim} on ends!`,
     ],
     usa: [
-      `🤠 Reach for the sky! ${thief} stuck up ${victim} at high noon!`,
-      `🤠 Howdy partner! ${thief} robbed ${victim} blind!`,
+      `🤠 Hit the road dude, this is private property! ${thief} robbed ${victim}!`,
     ],
     japan: [
       `🥷 Nothing personnel kid — ${thief} shadow-stepped ${victim}!`,
