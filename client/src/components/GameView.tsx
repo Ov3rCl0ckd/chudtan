@@ -287,7 +287,7 @@ export const GameView: React.FC<GameViewProps> = ({
         text: `🛣️ ${lrHolder.name} ${stolen ? 'stole' : 'claimed'} Longest Road (+2 VP)!`,
         kind: 'award',
       });
-      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 2800);
+      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 5050);
     }
     prevLongestRoadRef.current = lrHolder?.id || null;
 
@@ -301,7 +301,7 @@ export const GameView: React.FC<GameViewProps> = ({
         text: `⚔️ ${laHolder.name} ${stolen ? 'stole' : 'claimed'} Largest Army (+2 VP)!`,
         kind: 'award',
       });
-      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 2800);
+      setTimeout(() => setEventBanner((b) => (b?.id === id ? null : b)), 5050);
     }
     prevLargestArmyRef.current = laHolder?.id || null;
   }, [state.players]);
@@ -403,7 +403,7 @@ export const GameView: React.FC<GameViewProps> = ({
             }
             return next;
           });
-        }, 1400);
+        }, 2250);
       }
     }
     prevResRef.current = { ...me.resources };
@@ -433,18 +433,18 @@ export const GameView: React.FC<GameViewProps> = ({
       ) {
         sound.playRobber();
         setEventBanner({ id: entry.id, text: entry.message, kind: 'steal' });
-        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2800);
+        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 5050);
       } else if (
         entry.kind === 'trade' &&
         (entry.message.includes('completed a trade') || entry.message.includes('with the Bank'))
       ) {
         sound.playTrade();
         setEventBanner({ id: entry.id, text: `⇄ ${entry.message}`, kind: 'trade' });
-        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2450);
+        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 5050);
       } else if (entry.kind === 'dice' && entry.message.includes('rolled a 7')) {
         sound.playRobber();
         setEventBanner({ id: entry.id, text: `🦹 7 ROLLED! ROBBER ACTIVATED!`, kind: 'robber7' });
-        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2450);
+        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 5050);
       } else if (entry.kind === 'build') {
         if (lower.includes('city')) {
           sound.playBuildCity();
