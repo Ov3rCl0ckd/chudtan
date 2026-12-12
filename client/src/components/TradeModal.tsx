@@ -187,13 +187,65 @@ export const TradeModal: React.FC<TradeModalProps> = ({
         </div>
 
         <div className="p-3.5 space-y-3 max-h-[66vh] overflow-y-auto">
-          {/* GIVE SECTION */}
+          {/* WANT SECTION (Top — closer to Bank / Opponents) */}
           <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Want ({totalReq})
+              </span>
+              <span className="text-[11px] text-stone-400">Click tray card to remove</span>
+            </div>
+
+            <div className="min-h-[48px] p-1.5 bg-[#140f0b] border-2 border-amber-700/35 flex items-center">
+              {renderTrayCards(
+                requesting,
+                requestingAny,
+                removeWant,
+                () => setRequestingAny((c) => Math.max(0, c - 1)),
+                'Click resources to request...'
+              )}
+            </div>
+
+            <div className="grid grid-cols-6 gap-1">
+              {RESOURCES.map((r) => {
+                const blockedByGive = offering[r] > 0;
+                return (
+                  <button
+                    key={r}
+                    disabled={blockedByGive}
+                    onClick={() => addWant(r)}
+                    className="pixel-btn p-1.5 bg-[#2a2018] border-2 border-emerald-600/45 hover:border-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex flex-col items-center cursor-pointer"
+                    title={
+                      blockedByGive
+                        ? `Cannot request ${RESOURCE_META[r].label} while offering it`
+                        : `Request +1 ${RESOURCE_META[r].label}`
+                    }
+                  >
+                    <ResourceIcon type={r} className="w-6 h-6" />
+                    <span className="text-[10px] font-bold text-emerald-200 mt-0.5 truncate max-w-full">
+                      {r === 'wood' ? 'Wood' : RESOURCE_META[r].label}
+                    </span>
+                  </button>
+                );
+              })}
+              {/* ANY (?) Want Card */}
+              <button
+                onClick={() => setRequestingAny((c) => c + 1)}
+                className="pixel-btn p-1.5 bg-emerald-950/75 border-2 border-emerald-400/70 hover:border-emerald-200 flex flex-col items-center justify-center cursor-pointer"
+                title="Request ANY card (let other players offer what they have!)"
+              >
+                <span className="text-lg font-black text-emerald-300 leading-none">?</span>
+                <span className="text-[10px] font-bold text-emerald-200 mt-0.5">+ANY</span>
+              </button>
+            </div>
+          </div>
+
+          {/* GIVE SECTION (Bottom — right above your hand cards!) */}
+          <div className="space-y-1.5 pt-2 border-t border-amber-700/30">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-rose-300">
                 Give ({totalOff})
               </span>
-              <span className="text-[11px] text-stone-400">Click tray card to remove</span>
             </div>
 
             <div className="min-h-[48px] p-1.5 bg-[#140f0b] border-2 border-amber-700/35 flex items-center">
@@ -249,58 +301,6 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   <span className="text-[10px] font-bold text-amber-200 mt-0.5">ANY</span>
                 </button>
               </div>
-            </div>
-          </div>
-
-          {/* WANT SECTION */}
-          <div className="space-y-1.5 pt-2 border-t border-amber-700/30">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                Want ({totalReq})
-              </span>
-            </div>
-
-            <div className="min-h-[48px] p-1.5 bg-[#140f0b] border-2 border-amber-700/35 flex items-center">
-              {renderTrayCards(
-                requesting,
-                requestingAny,
-                removeWant,
-                () => setRequestingAny((c) => Math.max(0, c - 1)),
-                'Click resources to request...'
-              )}
-            </div>
-
-            <div className="grid grid-cols-6 gap-1">
-              {RESOURCES.map((r) => {
-                const blockedByGive = offering[r] > 0;
-                return (
-                  <button
-                    key={r}
-                    disabled={blockedByGive}
-                    onClick={() => addWant(r)}
-                    className="pixel-btn p-1.5 bg-[#2a2018] border-2 border-emerald-600/45 hover:border-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex flex-col items-center cursor-pointer"
-                    title={
-                      blockedByGive
-                        ? `Cannot request ${RESOURCE_META[r].label} while offering it`
-                        : `Request +1 ${RESOURCE_META[r].label}`
-                    }
-                  >
-                    <ResourceIcon type={r} className="w-6 h-6" />
-                    <span className="text-[10px] font-bold text-emerald-200 mt-0.5 truncate max-w-full">
-                      {r === 'wood' ? 'Wood' : RESOURCE_META[r].label}
-                    </span>
-                  </button>
-                );
-              })}
-              {/* ANY (?) Want Card */}
-              <button
-                onClick={() => setRequestingAny((c) => c + 1)}
-                className="pixel-btn p-1.5 bg-emerald-950/75 border-2 border-emerald-400/70 hover:border-emerald-200 flex flex-col items-center justify-center cursor-pointer"
-                title="Request ANY card (let other players offer what they have!)"
-              >
-                <span className="text-lg font-black text-emerald-300 leading-none">?</span>
-                <span className="text-[10px] font-bold text-emerald-200 mt-0.5">+ANY</span>
-              </button>
             </div>
           </div>
 
