@@ -339,11 +339,29 @@ const BIG_PORTS: PortType[] = [
   'wood', 'wood', 'brick', 'sheep', 'wheat', 'ore',
 ];
 
+const LARGE_PORTS: PortType[] = [
+  'any', 'any', 'any', 'any', 'any', 'any', 'any',
+  'wood', 'wood', 'brick', 'brick', 'sheep', 'sheep', 'wheat', 'wheat', 'ore', 'ore',
+];
+
+function largeWideContinentCoords(): Array<{ q: number; r: number }> {
+  const all = hexRingCoords(4); // 61
+  const trimmed = all.filter(
+    (c) =>
+      !(Math.abs(c.q) === 4 && Math.abs(c.r) === 0) &&
+      !(c.q === 0 && Math.abs(c.r) === 4) &&
+      !(c.q === 4 && c.r === -4) &&
+      !(c.q === -4 && c.r === 4) &&
+      !(c.q === 3 && c.r === 1)
+  );
+  return trimmed.slice(0, 54);
+}
+
 export function generateBoard(
   mapId: MapId,
-  options?: { goldTiles?: boolean }
+  options?: { goldTiles?: boolean; largeMap?: boolean }
 ): BoardState {
-  const board = generateRawBoard(mapId);
+  const board = generateRawBoard(mapId, Boolean(options?.largeMap));
   const goldMode = options?.goldTiles;
 
   if (goldMode === false) {
@@ -374,9 +392,15 @@ export function generateBoard(
   return board;
 }
 
-function generateRawBoard(mapId: MapId): BoardState {
+function generateRawBoard(mapId: MapId, large = false): BoardState {
   switch (mapId) {
     case 'classic': {
+      if (large) {
+        const coords = expanded30Coords(); // 30 hexes (Large Classic)
+        const terrains = buildTerrainPool(coords.length, { deserts: 2, golds: 0 });
+        const specs = assignNumberTokens(coords.map((c, i) => ({ ...c, terrain: terrains[i] })));
+        return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      }
       const coords = hexRingCoords(2); // 19
       const terrains: TerrainType[] = shuffle([
         'forest', 'forest', 'forest', 'forest',
@@ -395,47 +419,49 @@ function generateRawBoard(mapId: MapId): BoardState {
     }
 
     case 'expanded_6p': {
-      const coords = expanded30Coords(); // 30 hexes — official 5–6P Catan size!
+      const coords = large ? hexRingCoords(3) : expanded30Coords(); // 37 vs 30
       const terrains = buildTerrainPool(coords.length, { deserts: 2, golds: 0 });
       const specs = assignNumberTokens(coords.map((c, i) => ({ ...c, terrain: terrains[i] })));
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? BIG_PORTS : MED_PORTS));
     }
 
     case 'grand_8p': {
-      const coords = hexRingCoords(3); // 37 hexes
-      const terrains = buildTerrainPool(coords.length, { deserts: 2, golds: 1 });
+      const coords = hexRingCoords(large ? 4 : 3); // 61 vs 37
+      const terrains = buildTerrainPool(coords.length, { deserts: large ? 3 : 2, golds: large ? 2 : 1 });
       const specs = assignNumberTokens(coords.map((c, i) => ({ ...c, terrain: terrains[i] })));
-      return buildBoardGraph(mapId, specs, shuffle(BIG_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : BIG_PORTS));
     }
 
     case 'archipelago': {
-      const all = hexRingCoords(3); // 37 total, 6 sea straits -> 31 land hexes
-      const seaSet = new Set(['0,0', '1,-1', '-1,1', '0,-2', '0,2', '-1,-1']);
+      const all = hexRingCoords(large ? 4 : 3);
+      const seaSet = large
+        ? new Set(['0,0', '1,-1', '-1,1', '2,-2', '-2,2', '0,-2', '0,2', '1,1', '-1,-1'])
+        : new Set(['0,0', '1,-1', '-1,1', '0,-2', '0,2', '-1,-1']);
       const landCount = all.length - seaSet.size;
-      const terrainsPool = buildTerrainPool(landCount, { deserts: 1, golds: 2 });
+      const terrainsPool = buildTerrainPool(landCount, { deserts: large ? 2 : 1, golds: large ? 4 : 2 });
       let tIdx = 0;
       const typed = all.map((c) => {
         if (seaSet.has(`${c.q},${c.r}`)) return { ...c, terrain: 'sea' as TerrainType };
         return { ...c, terrain: terrainsPool[tIdx++] };
       });
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
 
     case 'gold_rush': {
-      const coords = goldRush32Coords(); // 32 hexes
-      const terrains = buildTerrainPool(coords.length, { deserts: 1, golds: 3 });
+      const coords = large ? largeWideContinentCoords() : goldRush32Coords(); // 54 vs 32
+      const terrains = buildTerrainPool(coords.length, { deserts: 1, golds: large ? 5 : 3 });
       const specs = assignNumberTokens(coords.map((c, i) => ({ ...c, terrain: terrains[i] })));
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
 
     case 'desert_oasis': {
-      const coords = hexRingCoords(3); // 37 hexes
+      const coords = hexRingCoords(large ? 4 : 3); // 61 vs 37
       const outerCoords = coords.filter((c) => {
         const dist = Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(-c.q - c.r));
         return dist >= 2;
       });
-      const outerPool = buildTerrainPool(outerCoords.length, { deserts: 0, golds: 1 });
+      const outerPool = buildTerrainPool(outerCoords.length, { deserts: 0, golds: large ? 2 : 1 });
       let oIdx = 0;
       const typed = coords.map((c) => {
         const dist = Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(-c.q - c.r));
@@ -449,67 +475,118 @@ function generateRawBoard(mapId: MapId): BoardState {
         return { ...c, terrain: outerPool[oIdx++ % outerPool.length] };
       });
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(BIG_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : BIG_PORTS));
     }
 
     case 'usa': {
-      // Compact 30-hex coast-to-coast USA silhouette!
-      const typed = parseAsciiMap([
-        '. F M P W W ~ F',
-        '. F M W W P F F',
-        '. G M H W P F .',
-        '. . D H P W F .',
-        '. . . H P . G .',
-      ]);
+      const typed = parseAsciiMap(
+        large
+          ? [
+              '. F F M P W W F ~ F F',
+              '. F M M W W W P F F F',
+              '. G M H W W P F H F .',
+              '. F D H H P W F P F .',
+              '. . D D H P H P ~ F .',
+              '. . . . H P . . . G .',
+            ]
+          : [
+              '. F M P W W ~ F',
+              '. F M W W P F F',
+              '. G M H W P F .',
+              '. . D H P W F .',
+              '. . . H P . G .',
+            ]
+      );
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
 
     case 'japan': {
-      // Compact 27-hex Hokkaido -> Honshu -> Kyushu curving chain
-      const typed = parseAsciiMap([
-        '. . . . . F M F',
-        '. . . . . P W .',
-        '. . . . F M H .',
-        '. . . F M G W .',
-        '. . H M W F . .',
-        '. F W P H . . .',
-        '. G H P ~ F . .',
-        'F M W . . . . .',
-      ]);
+      const typed = parseAsciiMap(
+        large
+          ? [
+              '. . . . . . . F M F .',
+              '. . . . . . . P W P .',
+              '. . . . . . ~ F M . .',
+              '. . . . . . F M H . .',
+              '. . . . . F M G W . .',
+              '. . . . H M W F P . .',
+              '. . . F W P H ~ . . .',
+              '. . G H P ~ F P . . .',
+              '. F M W ~ . . . . . .',
+              '. P H F . . . . . . .',
+            ]
+          : [
+              '. . . . . F M F',
+              '. . . . . P W .',
+              '. . . . F M H .',
+              '. . . F M G W .',
+              '. . H M W F . .',
+              '. F W P H . . .',
+              '. G H P ~ F . .',
+              'F M W . . . . .',
+            ]
+      );
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
 
     case 'italy': {
-      // Compact 28-hex Italian boot + Sardinia & Sicily
-      const typed = parseAsciiMap([
-        '. . M M M M . .',
-        '. F P W W P F .',
-        '. . H W P H . .',
-        '. . . F H W . .',
-        '. P ~ . H M P .',
-        '. F ~ . . W H .',
-        '. . ~ . . . G M',
-        '. . . G W H . .',
-      ]);
+      const typed = parseAsciiMap(
+        large
+          ? [
+              '. . M M M M M . . .',
+              '. F P W W W P F . .',
+              '. . H W P H F . . .',
+              '. . . F H W P . . .',
+              '. ~ . . H M P . . .',
+              '. P H ~ . W H F . .',
+              '. F M ~ . . P H G .',
+              '. . ~ ~ . . . W M .',
+              '. . . G W H ~ H . .',
+              '. . . . P F . . . .',
+            ]
+          : [
+              '. . M M M M . .',
+              '. F P W W P F .',
+              '. . H W P H . .',
+              '. . . F H W . .',
+              '. P ~ . H M P .',
+              '. F ~ . . W H .',
+              '. . ~ . . . G M',
+              '. . . G W H . .',
+            ]
+      );
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
 
     case 'uk': {
-      // Compact 28-hex Great Britain & Ireland across the Irish Sea
-      const typed = parseAsciiMap([
-        '. . . . M P M .',
-        '. . . . P F M .',
-        '. F P ~ M H W .',
-        'P W P ~ F W P .',
-        'F G P ~ H W P F',
-        '. P H ~ . W W G',
-        '. . . . F P H .',
-      ]);
+      const typed = parseAsciiMap(
+        large
+          ? [
+              '. . . . . M P M . .',
+              '. . . . M P F M . .',
+              '. . . . P H F P . .',
+              '. F P ~ . M H W . .',
+              'P W P ~ ~ F W P . .',
+              'F G P ~ H M W P F .',
+              '. P H ~ H P W W G .',
+              '. . . . . F W P H .',
+              '. . . . F P H . . .',
+            ]
+          : [
+              '. . . . M P M .',
+              '. . . . P F M .',
+              '. F P ~ M H W .',
+              'P W P ~ F W P .',
+              'F G P ~ H W P F',
+              '. P H ~ . W W G',
+              '. . . . F P H .',
+            ]
+      );
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(MED_PORTS));
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
     }
   }
 }

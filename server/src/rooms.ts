@@ -337,6 +337,7 @@ export class RoomManager {
           friendlyRobber: false,
           balancedDice: false,
           goldTiles: mapId === 'gold_rush',
+          largeMap: false,
           discardLimit: mapDef.maxPlayers > 4 ? 9 : 7,
         };
 
@@ -538,6 +539,7 @@ export class RoomManager {
       }
       room.state.board = generateBoard(room.state.settings.mapId, {
         goldTiles: Boolean(room.state.settings.goldTiles),
+        largeMap: Boolean(room.state.settings.largeMap),
       });
       room.devCardDeck = createDevCardDeck(room.state.players.length);
       room.balancedDiceDeck = createBalancedDiceDeck();

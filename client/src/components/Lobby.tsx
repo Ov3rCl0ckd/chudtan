@@ -343,6 +343,8 @@ export const Lobby: React.FC<LobbyProps> = ({
                 <MapPreviewSVG
                   mapId={gameState.settings.mapId}
                   seed={previewSeed}
+                  largeMap={Boolean(gameState.settings.largeMap)}
+                  goldTiles={Boolean(gameState.settings.goldTiles)}
                   className="w-full h-56"
                 />
 
@@ -468,6 +470,29 @@ export const Lobby: React.FC<LobbyProps> = ({
                         }`}
                       >
                         {gameState.settings.balancedDice ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+
+                    <div className="bg-[#222836] p-3 border border-amber-700/25 flex flex-col justify-between">
+                      <label className="text-xs text-stone-400" title="Toggle between Standard (4-5P) and Large (6-8P) map size">
+                        Map Size
+                      </label>
+                      <button
+                        disabled={!isHost}
+                        onClick={() => {
+                          const nextLarge = !gameState.settings.largeMap;
+                          onUpdateSettings({
+                            largeMap: nextLarge,
+                            maxPlayers: nextLarge ? 8 : Math.min(gameState.settings.maxPlayers, 6),
+                          });
+                        }}
+                        className={`mt-1.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                          gameState.settings.largeMap
+                            ? 'bg-sky-500/25 text-sky-200 border border-sky-400/60'
+                            : 'bg-[#131720] text-amber-200 border border-amber-700/35'
+                        }`}
+                      >
+                        {gameState.settings.largeMap ? 'LARGE (6–8P)' : 'STANDARD (4–5P)'}
                       </button>
                     </div>
 

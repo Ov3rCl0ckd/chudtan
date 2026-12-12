@@ -13,6 +13,8 @@ import { getMapTheme } from '../lib/mapThemes';
 interface MapPreviewSVGProps {
   mapId: MapId;
   seed?: number;
+  largeMap?: boolean;
+  goldTiles?: boolean;
   className?: string;
 }
 
@@ -30,12 +32,14 @@ const MINI_TERRAIN_FILL: Record<TerrainType, string> = {
 export const MapPreviewSVG: React.FC<MapPreviewSVGProps> = ({
   mapId,
   seed = 0,
+  largeMap = false,
+  goldTiles,
   className = 'w-full h-52',
 }) => {
   const board = useMemo(() => {
     void seed;
-    return generateBoard(mapId);
-  }, [mapId, seed]);
+    return generateBoard(mapId, { largeMap, goldTiles });
+  }, [mapId, seed, largeMap, goldTiles]);
 
   const bounds = useMemo(() => {
     let minX = Infinity,
