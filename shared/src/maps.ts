@@ -339,7 +339,42 @@ const BIG_PORTS: PortType[] = [
   'wood', 'wood', 'brick', 'sheep', 'wheat', 'ore',
 ];
 
-export function generateBoard(mapId: MapId): BoardState {
+export function generateBoard(
+  mapId: MapId,
+  options?: { goldTiles?: boolean }
+): BoardState {
+  const board = generateRawBoard(mapId);
+  const goldMode = options?.goldTiles;
+
+  if (goldMode === false) {
+    // Strip all Gold River tiles and replace with balanced normal resource terrains
+    const normalPool: TerrainType[] = shuffle(['forest', 'hills', 'pasture', 'fields', 'mountains']);
+    let idx = 0;
+    for (const hex of Object.values(board.hexes)) {
+      if (hex.terrain === 'gold') {
+        hex.terrain = normalPool[idx % normalPool.length];
+        idx++;
+      }
+    }
+  } else if (goldMode === true) {
+    const existingGold = Object.values(board.hexes).filter((h) => h.terrain === 'gold');
+    if (existingGold.length === 0) {
+      const candidates = shuffle(
+        Object.values(board.hexes).filter(
+          (h) => h.terrain !== 'sea' && h.terrain !== 'desert' && h.numberToken !== null
+        )
+      );
+      const count = candidates.length >= 28 ? 2 : 1;
+      for (let i = 0; i < Math.min(count, candidates.length); i++) {
+        candidates[i].terrain = 'gold';
+      }
+    }
+  }
+
+  return board;
+}
+
+function generateRawBoard(mapId: MapId): BoardState {
   switch (mapId) {
     case 'classic': {
       const coords = hexRingCoords(2); // 19

@@ -430,6 +430,27 @@ export const Lobby: React.FC<LobbyProps> = ({
                     </div>
 
                     <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
+                      <label className="text-xs text-stone-400" title="Enable/disable Gold River hexes (wild resource tiles)">
+                        Gold Rush Tiles
+                      </label>
+                      <button
+                        disabled={!isHost}
+                        onClick={() =>
+                          onUpdateSettings({
+                            goldTiles: !gameState.settings.goldTiles,
+                          })
+                        }
+                        className={`mt-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+                          gameState.settings.goldTiles
+                            ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
+                            : 'bg-[#17110d] text-stone-400 border border-amber-700/30'
+                        }`}
+                      >
+                        {gameState.settings.goldTiles ? 'ON' : 'OFF'}
+                      </button>
+                    </div>
+
+                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400" title="Auto-skips turn if a player doesn't act in time">
                         Turn Timer
                       </label>

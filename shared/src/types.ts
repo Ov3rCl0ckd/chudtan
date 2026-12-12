@@ -215,6 +215,7 @@ export interface RoomSettings {
   turnTimerSeconds: number; // 0 = unlimited, 60, 90, 120
   friendlyRobber: boolean;  // cannot rob players with <= 2 VP
   balancedDice: boolean;    // shuffled 36-roll deck for fair Colonist-style distribution
+  goldTiles?: boolean;      // toggle Gold River hexes ON/OFF (defaults OFF except El Dorado)
   discardLimit: number;     // default 7 (or 9 for 6-8 players)
 }
 
