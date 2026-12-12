@@ -916,7 +916,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     </div>
 
                     {/* Gives <-> Wants */}
-                    <div className="flex items-center gap-1.5 flex-wrap bg-[#140f0b]/80 p-2 border border-white/10">
+                    <div className="flex items-center gap-1.5 flex-wrap bg-[#10141c]/80 p-2 border border-white/10">
                       <span className="text-[10px] text-rose-300 font-bold uppercase">Gives</span>
                       {RESOURCES.filter((r) => tr.offering[r] > 0).map((r) => (
                         <span
@@ -1128,7 +1128,7 @@ export const GameView: React.FC<GameViewProps> = ({
                               onConvertWildcard(r);
                               setWildcardPickerOpen(false);
                             }}
-                            className="pixel-btn p-1.5 bg-[#2a2018] hover:bg-amber-500/30 border-2 border-amber-500/50 flex flex-col items-center cursor-pointer"
+                            className="pixel-btn p-1.5 bg-[#222836] hover:bg-amber-500/30 border-2 border-amber-500/50 flex flex-col items-center cursor-pointer"
                             title={`Convert 1 Any card into 1 ${RESOURCE_META[r].label}`}
                           >
                             <ResourceIcon type={r} className="w-6 h-6" />
@@ -1166,7 +1166,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 {/* Owned Dev Cards inline in the horizontal row (or 0-Dev slot) */}
                 {unplayedDevCards.length === 0 ? (
                   <div
-                    className="pixel-card relative w-[54px] h-[76px] bg-[#2a2018]/70 border-2 border-stone-600/60 flex flex-col items-center opacity-55"
+                    className="pixel-card relative w-[54px] h-[76px] bg-[#222836]/70 border-2 border-stone-600/60 flex flex-col items-center opacity-55"
                     title="No Development Cards yet"
                   >
                     <div className="w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-stone-300 bg-stone-700 leading-none">
@@ -1307,7 +1307,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         className={`pixel-btn px-2.5 py-2 border-2 text-xs font-bold flex flex-col items-center cursor-pointer ${
                           buildMode === 'road'
                             ? 'bg-amber-400 text-[#1c140d] border-amber-200'
-                            : 'bg-[#2a2018] hover:bg-[#382b22] border-amber-500/35 text-amber-50 disabled:opacity-35'
+                            : 'bg-[#222836] hover:bg-[#2c3446] border-amber-500/35 text-amber-50 disabled:opacity-35'
                         }`}
                         title="Road: 1 Lumber + 1 Brick"
                       >
@@ -1329,7 +1329,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         className={`pixel-btn px-2.5 py-2 border-2 text-xs font-bold flex flex-col items-center cursor-pointer ${
                           buildMode === 'settlement'
                             ? 'bg-amber-400 text-[#1c140d] border-amber-200'
-                            : 'bg-[#2a2018] hover:bg-[#382b22] border-amber-500/35 text-amber-50 disabled:opacity-35'
+                            : 'bg-[#222836] hover:bg-[#2c3446] border-amber-500/35 text-amber-50 disabled:opacity-35'
                         }`}
                         title="Settlement: 1 Lumber, 1 Brick, 1 Wool, 1 Grain"
                       >
@@ -1351,7 +1351,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         className={`pixel-btn px-2.5 py-2 border-2 text-xs font-bold flex flex-col items-center cursor-pointer ${
                           buildMode === 'city'
                             ? 'bg-amber-400 text-[#1c140d] border-amber-200'
-                            : 'bg-[#2a2018] hover:bg-[#382b22] border-amber-500/35 text-amber-50 disabled:opacity-35'
+                            : 'bg-[#222836] hover:bg-[#2c3446] border-amber-500/35 text-amber-50 disabled:opacity-35'
                         }`}
                         title="City: 2 Grain + 3 Ore"
                       >
@@ -1368,7 +1368,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       <button
                         disabled={!canAffordDev}
                         onClick={onBuyDevCard}
-                        className="pixel-btn px-2.5 py-2 bg-[#2a2018] hover:bg-[#382b22] border-2 border-amber-500/35 text-amber-50 disabled:opacity-35 text-xs font-bold flex flex-col items-center cursor-pointer"
+                        className="pixel-btn px-2.5 py-2 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/35 text-amber-50 disabled:opacity-35 text-xs font-bold flex flex-col items-center cursor-pointer"
                         title="Dev Card: 1 Wool, 1 Grain, 1 Ore"
                       >
                         <div className="flex items-center gap-1">
@@ -1443,8 +1443,8 @@ export const GameView: React.FC<GameViewProps> = ({
                   key={p.id}
                   className={`relative overflow-hidden p-3 pl-4 rounded-xl border transition-all ${
                     isTurn
-                      ? 'bg-[#2d2219] border-amber-400 shadow-lg shadow-amber-500/15'
-                      : 'bg-[#231a14] border-amber-700/25'
+                      ? 'bg-[#262e40] border-amber-400 shadow-lg shadow-amber-500/15'
+                      : 'bg-[#1d222f] border-amber-700/25'
                   }`}
                 >
                   <div
@@ -1470,7 +1470,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       )}
                     </div>
                     <div
-                      className="px-2.5 py-0.5 rounded-lg bg-[#140f0b] border border-amber-500/40 text-sm font-black text-amber-400 shrink-0"
+                      className="px-2.5 py-0.5 rounded-lg bg-[#10141c] border border-amber-500/40 text-sm font-black text-amber-400 shrink-0"
                       title={
                         isMe && p.secretVictoryPoints > 0
                           ? `${p.victoryPoints} public VP + ${p.secretVictoryPoints} secret VP Dev Card(s) = ${shownVp} total VP`
@@ -1504,12 +1504,12 @@ export const GameView: React.FC<GameViewProps> = ({
 
           {/* Tabbed Chat & Activity Log */}
           <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex border-b border-amber-700/30 bg-[#16100c]">
+            <div className="flex border-b border-amber-700/30 bg-[#121620]">
               <button
                 onClick={() => setFeedTab('chat')}
                 className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                   feedTab === 'chat'
-                    ? 'border-amber-400 text-amber-300 bg-[#231a14]'
+                    ? 'border-amber-400 text-amber-300 bg-[#1d222f]'
                     : 'border-transparent text-stone-400 hover:text-amber-100'
                 }`}
               >
@@ -1520,7 +1520,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 onClick={() => setFeedTab('log')}
                 className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                   feedTab === 'log'
-                    ? 'border-amber-400 text-amber-300 bg-[#231a14]'
+                    ? 'border-amber-400 text-amber-300 bg-[#1d222f]'
                     : 'border-transparent text-stone-400 hover:text-amber-100'
                 }`}
               >
@@ -1587,14 +1587,14 @@ export const GameView: React.FC<GameViewProps> = ({
                 setChatInput('');
                 setFeedTab('chat');
               }}
-              className="p-3 border-t border-amber-700/30 bg-[#16100c] flex gap-2"
+              className="p-3 border-t border-amber-700/30 bg-[#121620] flex gap-2"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Type a message..."
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#261d16] border border-amber-700/30 focus:border-amber-400 focus:outline-none text-sm text-amber-50 placeholder:text-stone-500"
+                className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1f2533] border border-amber-700/30 focus:border-amber-400 focus:outline-none text-sm text-amber-50 placeholder:text-stone-500"
               />
               <button
                 type="submit"
@@ -1640,7 +1640,7 @@ export const GameView: React.FC<GameViewProps> = ({
       {/* Are You Sure? Leave Match Confirmation */}
       {confirmLeaveOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="pixel-panel w-full max-w-sm bg-[#1e1611] border-2 border-amber-500/80 p-5 text-[#f5efe6] space-y-4 shadow-2xl">
+          <div className="pixel-panel w-full max-w-sm bg-[#181c26] border-2 border-amber-500/80 p-5 text-[#f5efe6] space-y-4 shadow-2xl">
             <div className="flex items-center gap-2.5">
               <div className="p-2 bg-rose-500/20 border-2 border-rose-400/60">
                 <LogOut className="w-5 h-5 text-rose-300" />
@@ -1650,7 +1650,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 <p className="text-xs text-stone-400">Are you sure you want to exit?</p>
               </div>
             </div>
-            <p className="text-xs text-stone-300 leading-relaxed bg-[#140f0b] p-3 border border-amber-700/35">
+            <p className="text-xs text-stone-300 leading-relaxed bg-[#10141c] p-3 border border-amber-700/35">
               Your seat &amp; cards stay reserved in room{' '}
               <span className="font-mono font-bold text-amber-300">#{state.roomCode}</span> — you
               can reconnect anytime from the home screen!
@@ -1658,7 +1658,7 @@ export const GameView: React.FC<GameViewProps> = ({
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 onClick={() => setConfirmLeaveOpen(false)}
-                className="pixel-btn py-2.5 bg-[#2a2018] hover:bg-[#382b22] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
+                className="pixel-btn py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
               >
                 Stay in Game
               </button>

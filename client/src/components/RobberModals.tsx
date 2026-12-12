@@ -51,7 +51,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
     const selectedTotal = totalResources(discardSel);
     return (
       <div className="fixed bottom-[112px] left-3 z-40 w-[345px] max-w-[90vw]">
-        <div className="pixel-panel bg-[#1e1611]/96 backdrop-blur-md border-2 border-rose-500/80 p-4 shadow-2xl text-[#f5efe6]">
+        <div className="pixel-panel bg-[#181c26]/96 backdrop-blur-md border-2 border-rose-500/80 p-4 shadow-2xl text-[#f5efe6]">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-rose-400 uppercase tracking-wider">
               Robber — Discard Cards
@@ -67,7 +67,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
             {RESOURCES.map((r) => (
               <div
                 key={r}
-                className="p-1.5 bg-[#2a2018] border border-amber-700/40 text-center flex flex-col items-center"
+                className="p-1.5 bg-[#222836] border border-amber-700/40 text-center flex flex-col items-center"
               >
                 <ResourceIcon type={r} className="w-6 h-6" />
                 <div className="text-[10px] text-stone-400 mt-0.5">{me.resources[r]}</div>
@@ -77,7 +77,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                     onClick={() =>
                       setDiscardSel((p) => ({ ...p, [r]: Math.max(0, p[r] - 1) }))
                     }
-                    className="w-5 h-5 bg-[#17110d] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
+                    className="w-5 h-5 bg-[#131720] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
                   >
                     −
                   </button>
@@ -91,7 +91,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                             : p[r],
                       }))
                     }
-                    className="w-5 h-5 bg-[#17110d] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
+                    className="w-5 h-5 bg-[#131720] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
                   >
                     +
                   </button>
@@ -118,7 +118,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
     const selectedTotal = totalResources(goldSel);
     return (
       <div className="fixed bottom-[112px] left-3 z-40 w-[345px] max-w-[90vw]">
-        <div className="pixel-panel bg-[#1e1611]/96 backdrop-blur-md border-2 border-amber-400 p-4 shadow-2xl text-[#f5efe6]">
+        <div className="pixel-panel bg-[#181c26]/96 backdrop-blur-md border-2 border-amber-400 p-4 shadow-2xl text-[#f5efe6]">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-amber-300 uppercase tracking-wider">
               Gold River Bonus!
@@ -134,14 +134,14 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
             {RESOURCES.map((r) => (
               <div
                 key={r}
-                className="p-1.5 bg-[#2a2018] border border-amber-700/40 text-center flex flex-col items-center"
+                className="p-1.5 bg-[#222836] border border-amber-700/40 text-center flex flex-col items-center"
               >
                 <ResourceIcon type={r} className="w-6 h-6" />
                 <div className="text-sm font-black text-amber-300 my-1">{goldSel[r]}</div>
                 <div className="flex justify-center gap-1">
                   <button
                     onClick={() => setGoldSel((p) => ({ ...p, [r]: Math.max(0, p[r] - 1) }))}
-                    className="w-5 h-5 bg-[#17110d] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
+                    className="w-5 h-5 bg-[#131720] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
                   >
                     −
                   </button>
@@ -152,7 +152,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                         [r]: selectedTotal < needGold ? p[r] + 1 : p[r],
                       }))
                     }
-                    className="w-5 h-5 bg-[#17110d] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
+                    className="w-5 h-5 bg-[#131720] hover:bg-stone-700 border border-amber-700/40 text-xs font-bold cursor-pointer"
                   >
                     +
                   </button>
@@ -178,7 +178,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
   if (isMySteal) {
     return (
       <div className="fixed bottom-[112px] left-3 z-40 w-[310px] max-w-[90vw]">
-        <div className="pixel-panel bg-[#1e1611]/96 backdrop-blur-md border-2 border-rose-500/80 p-4 shadow-2xl text-[#f5efe6]">
+        <div className="pixel-panel bg-[#181c26]/96 backdrop-blur-md border-2 border-rose-500/80 p-4 shadow-2xl text-[#f5efe6]">
           <h3 className="text-sm font-black text-rose-400 uppercase tracking-wider">
             Choose Player to Rob
           </h3>
@@ -191,7 +191,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                 <button
                   key={pid}
                   onClick={() => onSteal(pid)}
-                  className="pixel-btn w-full flex items-center justify-between px-3.5 py-2.5 bg-[#2a2018] hover:bg-[#38291f] border-2 border-amber-700/45 hover:border-rose-400 cursor-pointer"
+                  className="pixel-btn w-full flex items-center justify-between px-3.5 py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-700/45 hover:border-rose-400 cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
                     <span
@@ -215,7 +215,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
   if (devCardModal === 'year_of_plenty') {
     return (
       <div className="fixed bottom-[112px] left-3 z-40 w-[345px] max-w-[90vw]">
-        <div className="pixel-panel bg-[#1e1611]/96 backdrop-blur-md border-2 border-emerald-500/80 p-4 shadow-2xl text-[#f5efe6]">
+        <div className="pixel-panel bg-[#181c26]/96 backdrop-blur-md border-2 border-emerald-500/80 p-4 shadow-2xl text-[#f5efe6]">
           <h3 className="text-sm font-black text-emerald-400 uppercase tracking-wider">
             Year of Plenty
           </h3>
@@ -231,7 +231,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                     className={`pixel-btn p-1.5 border-2 flex justify-center cursor-pointer ${
                       yop1 === r
                         ? 'border-emerald-400 bg-emerald-500/25'
-                        : 'border-amber-700/40 bg-[#2a2018]'
+                        : 'border-amber-700/40 bg-[#222836]'
                     }`}
                   >
                     <ResourceIcon type={r} className="w-6 h-6" />
@@ -249,7 +249,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                     className={`pixel-btn p-1.5 border-2 flex justify-center cursor-pointer ${
                       yop2 === r
                         ? 'border-emerald-400 bg-emerald-500/25'
-                        : 'border-amber-700/40 bg-[#2a2018]'
+                        : 'border-amber-700/40 bg-[#222836]'
                     }`}
                   >
                     <ResourceIcon type={r} className="w-6 h-6" />
@@ -261,7 +261,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
           <div className="flex gap-2">
             <button
               onClick={onCloseDevModal}
-              className="pixel-btn flex-1 py-2 bg-[#2a2018] border border-stone-600 text-stone-300 text-xs font-bold cursor-pointer"
+              className="pixel-btn flex-1 py-2 bg-[#222836] border border-stone-600 text-stone-300 text-xs font-bold cursor-pointer"
             >
               CANCEL
             </button>
@@ -283,7 +283,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
   if (devCardModal === 'monopoly') {
     return (
       <div className="fixed bottom-[112px] left-3 z-40 w-[345px] max-w-[90vw]">
-        <div className="pixel-panel bg-[#1e1611]/96 backdrop-blur-md border-2 border-purple-500/80 p-4 shadow-2xl text-[#f5efe6]">
+        <div className="pixel-panel bg-[#181c26]/96 backdrop-blur-md border-2 border-purple-500/80 p-4 shadow-2xl text-[#f5efe6]">
           <h3 className="text-sm font-black text-purple-300 uppercase tracking-wider">Monopoly</h3>
           <p className="text-xs text-stone-300 mt-1">
             Claim ALL cards of one resource from every opponent:
@@ -296,7 +296,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
                   onPlayMonopoly(r);
                   onCloseDevModal();
                 }}
-                className="pixel-btn p-2 border-2 border-amber-700/40 bg-[#2a2018] hover:border-purple-400 hover:bg-purple-500/25 flex flex-col items-center cursor-pointer"
+                className="pixel-btn p-2 border-2 border-amber-700/40 bg-[#222836] hover:border-purple-400 hover:bg-purple-500/25 flex flex-col items-center cursor-pointer"
               >
                 <ResourceIcon type={r} className="w-6 h-6" />
                 <span className="text-[9px] font-bold text-stone-200 mt-1">
@@ -307,7 +307,7 @@ export const RobberModals: React.FC<RobberModalsProps> = ({
           </div>
           <button
             onClick={onCloseDevModal}
-            className="pixel-btn w-full py-2 bg-[#2a2018] border border-stone-600 text-stone-300 text-xs font-bold cursor-pointer"
+            className="pixel-btn w-full py-2 bg-[#222836] border border-stone-600 text-stone-300 text-xs font-bold cursor-pointer"
           >
             CANCEL
           </button>

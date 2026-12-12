@@ -124,7 +124,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
           <button
             key={`${r}_${idx}`}
             onClick={() => onRemove(r)}
-            className="pixel-card w-11 h-12 bg-[#2a2018] border-2 border-amber-400/70 hover:border-rose-400 flex items-center justify-center cursor-pointer relative group"
+            className="pixel-card w-11 h-12 bg-[#222836] border-2 border-amber-400/70 hover:border-rose-400 flex items-center justify-center cursor-pointer relative group"
             title={`Click to remove 1 ${RESOURCE_META[r].label}`}
           >
             <ResourceIcon type={r} className="w-7 h-7" />
@@ -153,9 +153,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
   return (
     <div className="fixed bottom-[112px] left-3 z-40 w-[390px] max-w-[92vw] pointer-events-auto">
-      <div className="pixel-panel w-full bg-[#1e1611]/96 backdrop-blur-md border-2 border-amber-500/75 overflow-hidden text-[#f5efe6] shadow-2xl">
+      <div className="pixel-panel w-full bg-[#181c26]/96 backdrop-blur-md border-2 border-amber-500/75 overflow-hidden text-[#f5efe6] shadow-2xl">
         {/* Compact Header */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b-2 border-amber-700/40 bg-[#17110d]">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b-2 border-amber-700/40 bg-[#131720]">
           <div className="flex items-center gap-1.5 font-bold text-amber-200 text-xs truncate">
             <ArrowLeftRight className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="truncate">
@@ -170,7 +170,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 setOfferingAny(0);
                 setRequestingAny(0);
               }}
-              className="p-1 px-2 text-[11px] font-bold text-stone-300 hover:text-amber-200 bg-[#2a2018] border border-amber-700/40 flex items-center gap-1 cursor-pointer"
+              className="p-1 px-2 text-[11px] font-bold text-stone-300 hover:text-amber-200 bg-[#222836] border border-amber-700/40 flex items-center gap-1 cursor-pointer"
               title="Clear trade"
             >
               <RotateCcw className="w-3 h-3" />
@@ -178,7 +178,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              className="p-1 text-stone-400 hover:text-white bg-[#2a2018] border border-amber-700/40 cursor-pointer"
+              className="p-1 text-stone-400 hover:text-white bg-[#222836] border border-amber-700/40 cursor-pointer"
               title="Close Trade Panel"
             >
               <X className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               <span className="text-[11px] text-stone-400">Click tray card to remove</span>
             </div>
 
-            <div className="min-h-[48px] p-1.5 bg-[#140f0b] border-2 border-amber-700/35 flex items-center">
+            <div className="min-h-[48px] p-1.5 bg-[#10141c] border-2 border-amber-700/35 flex items-center">
               {renderTrayCards(
                 requesting,
                 requestingAny,
@@ -214,7 +214,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     key={r}
                     disabled={blockedByGive}
                     onClick={() => addWant(r)}
-                    className="pixel-btn p-1.5 bg-[#2a2018] border-2 border-emerald-600/45 hover:border-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex flex-col items-center cursor-pointer"
+                    className="pixel-btn p-1.5 bg-[#222836] border-2 border-emerald-600/45 hover:border-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex flex-col items-center cursor-pointer"
                     title={
                       blockedByGive
                         ? `Cannot request ${RESOURCE_META[r].label} while offering it`
@@ -248,7 +248,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               </span>
             </div>
 
-            <div className="min-h-[48px] p-1.5 bg-[#140f0b] border-2 border-amber-700/35 flex items-center">
+            <div className="min-h-[48px] p-1.5 bg-[#10141c] border-2 border-amber-700/35 flex items-center">
               {renderTrayCards(
                 offering,
                 offeringAny,
@@ -270,7 +270,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                     <button
                       disabled={avail <= 0}
                       onClick={() => addGive(r, 1)}
-                      className="pixel-btn p-1.5 bg-[#2a2018] border-2 border-amber-700/45 hover:border-amber-400 disabled:opacity-35 flex flex-col items-center cursor-pointer"
+                      className="pixel-btn p-1.5 bg-[#222836] border-2 border-amber-700/45 hover:border-amber-400 disabled:opacity-35 flex flex-col items-center cursor-pointer"
                       title={`Add 1 ${RESOURCE_META[r].label} (${avail} left)`}
                     >
                       <ResourceIcon type={r} className="w-6 h-6" />
@@ -280,7 +280,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       <button
                         disabled={avail < rate}
                         onClick={() => addGive(r, rate)}
-                        className="py-0.5 text-[10px] font-bold bg-[#17110d] hover:bg-amber-500/25 disabled:opacity-30 border border-amber-600/40 text-amber-300 cursor-pointer"
+                        className="py-0.5 text-[10px] font-bold bg-[#131720] hover:bg-amber-500/25 disabled:opacity-30 border border-amber-600/40 text-amber-300 cursor-pointer"
                         title={`Quick-add ${rate} for Bank (${rate}:1)`}
                       >
                         {rate}:1
@@ -313,7 +313,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                   onBankTradeBundle(offering, requesting);
                   onClose();
                 }}
-                className="pixel-btn py-2.5 px-2 bg-amber-400 border-2 border-amber-200 disabled:bg-[#2a2018] disabled:border-stone-700 disabled:text-stone-500 text-[#1c140d] font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="pixel-btn py-2.5 px-2 bg-amber-400 border-2 border-amber-200 disabled:bg-[#222836] disabled:border-stone-700 disabled:text-stone-500 text-[#1c140d] font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Landmark className="w-3.5 h-3.5" />
                 {canBank ? 'BANK ✓' : 'BANK'}
@@ -321,7 +321,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             ) : (
               <button
                 onClick={onClose}
-                className="pixel-btn py-2.5 px-2 bg-[#2a2018] border-2 border-stone-600 text-stone-300 font-bold text-[11px] cursor-pointer"
+                className="pixel-btn py-2.5 px-2 bg-[#222836] border-2 border-stone-600 text-stone-300 font-bold text-[11px] cursor-pointer"
               >
                 CANCEL
               </button>
@@ -339,7 +339,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 );
                 onClose();
               }}
-              className="pixel-btn py-2.5 px-2 bg-emerald-500 border-2 border-emerald-200 disabled:bg-[#2a2018] disabled:border-stone-700 disabled:text-stone-500 text-stone-950 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="pixel-btn py-2.5 px-2 bg-emerald-500 border-2 border-emerald-200 disabled:bg-[#222836] disabled:border-stone-700 disabled:text-stone-500 text-stone-950 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Users className="w-3.5 h-3.5" />
               {isCounter ? 'COUNTER' : 'TRADE'}

@@ -15,9 +15,9 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
 
   return (
     <div className="fixed top-16 right-3 bottom-4 z-40 w-[390px] max-w-[92vw] pointer-events-auto flex flex-col">
-      <div className="pixel-panel w-full h-full flex flex-col bg-[#1e1611]/96 backdrop-blur-md border-2 border-amber-500/70 overflow-hidden text-[#f5efe6] shadow-2xl">
+      <div className="pixel-panel w-full h-full flex flex-col bg-[#181c26]/96 backdrop-blur-md border-2 border-amber-500/70 overflow-hidden text-[#f5efe6] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#17110d] border-b-2 border-amber-700/40 shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 bg-[#131720] border-b-2 border-amber-700/40 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-amber-500/20 border-2 border-amber-400/50">
               <BookOpen className="w-4 h-4 text-amber-300" />
@@ -33,19 +33,19 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-white bg-[#2a2018] border border-amber-700/40 cursor-pointer"
+            className="p-1.5 text-stone-400 hover:text-white bg-[#222836] border border-amber-700/40 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b-2 border-amber-700/35 bg-[#17110d] shrink-0">
+        <div className="flex border-b-2 border-amber-700/35 bg-[#131720] shrink-0">
           <button
             onClick={() => setTab('win')}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 border-b-2 cursor-pointer ${
               tab === 'win'
-                ? 'border-amber-400 text-amber-300 bg-[#2a2018]'
+                ? 'border-amber-400 text-amber-300 bg-[#222836]'
                 : 'border-transparent text-stone-400 hover:text-amber-100'
             }`}
           >
@@ -56,7 +56,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
             onClick={() => setTab('build')}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 border-b-2 cursor-pointer ${
               tab === 'build'
-                ? 'border-amber-400 text-amber-300 bg-[#2a2018]'
+                ? 'border-amber-400 text-amber-300 bg-[#222836]'
                 : 'border-transparent text-stone-400 hover:text-amber-100'
             }`}
           >
@@ -67,7 +67,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
             onClick={() => setTab('cards')}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 border-b-2 cursor-pointer ${
               tab === 'cards'
-                ? 'border-amber-400 text-amber-300 bg-[#2a2018]'
+                ? 'border-amber-400 text-amber-300 bg-[#222836]'
                 : 'border-transparent text-stone-400 hover:text-amber-100'
             }`}
           >
@@ -96,50 +96,50 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
                   Ways to Earn Victory Points
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="p-3 bg-[#2a2018] border border-amber-700/35 flex justify-between items-center">
+                  <div className="p-3 bg-[#222836] border border-amber-700/35 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-amber-50">Settlement</div>
                       <div className="text-xs text-stone-400">Max 5 on board</div>
                     </div>
-                    <span className="px-2.5 py-1 bg-[#17110d] border border-amber-500/40 text-amber-300 font-black text-xs">
+                    <span className="px-2.5 py-1 bg-[#131720] border border-amber-500/40 text-amber-300 font-black text-xs">
                       +1 VP
                     </span>
                   </div>
-                  <div className="p-3 bg-[#2a2018] border border-amber-700/35 flex justify-between items-center">
+                  <div className="p-3 bg-[#222836] border border-amber-700/35 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-amber-50">City</div>
                       <div className="text-xs text-stone-400">Upgrades a Settlement (max 4)</div>
                     </div>
-                    <span className="px-2.5 py-1 bg-[#17110d] border border-amber-500/40 text-amber-300 font-black text-xs">
+                    <span className="px-2.5 py-1 bg-[#131720] border border-amber-500/40 text-amber-300 font-black text-xs">
                       +2 VP
                     </span>
                   </div>
-                  <div className="p-3 bg-[#2a2018] border border-amber-700/35 flex justify-between items-center">
+                  <div className="p-3 bg-[#222836] border border-amber-700/35 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-sky-300">Longest Road</div>
                       <div className="text-xs text-stone-400">5+ continuous roads (beat to steal)</div>
                     </div>
-                    <span className="px-2.5 py-1 bg-[#17110d] border border-sky-400/40 text-sky-300 font-black text-xs">
+                    <span className="px-2.5 py-1 bg-[#131720] border border-sky-400/40 text-sky-300 font-black text-xs">
                       +2 VP
                     </span>
                   </div>
-                  <div className="p-3 bg-[#2a2018] border border-amber-700/35 flex justify-between items-center">
+                  <div className="p-3 bg-[#222836] border border-amber-700/35 flex justify-between items-center">
                     <div>
                       <div className="font-bold text-rose-300">Largest Army</div>
                       <div className="text-xs text-stone-400">3+ Knights played (beat to steal)</div>
                     </div>
-                    <span className="px-2.5 py-1 bg-[#17110d] border border-rose-400/40 text-rose-300 font-black text-xs">
+                    <span className="px-2.5 py-1 bg-[#131720] border border-rose-400/40 text-rose-300 font-black text-xs">
                       +2 VP
                     </span>
                   </div>
-                  <div className="p-3 bg-[#2a2018] border border-amber-700/35 flex justify-between items-center sm:col-span-2">
+                  <div className="p-3 bg-[#222836] border border-amber-700/35 flex justify-between items-center sm:col-span-2">
                     <div>
                       <div className="font-bold text-amber-300">Victory Point Dev Card</div>
                       <div className="text-xs text-stone-400">
                         Kept secret from opponents until you reach the VP goal!
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 bg-[#17110d] border border-amber-500/40 text-amber-300 font-black text-xs">
+                    <span className="px-2.5 py-1 bg-[#131720] border border-amber-500/40 text-amber-300 font-black text-xs">
                       +1 VP
                     </span>
                   </div>
@@ -201,13 +201,13 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
                   ].map((item) => (
                     <div
                       key={item.name}
-                      className="p-3 bg-[#2a2018] border border-amber-700/35 flex flex-wrap items-center justify-between gap-2"
+                      className="p-3 bg-[#222836] border border-amber-700/35 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div>
                         <div className="font-bold text-amber-50">{item.name}</div>
                         <div className="text-xs text-stone-400">{item.note}</div>
                       </div>
-                      <div className="flex items-center gap-1 bg-[#17110d] px-2.5 py-1.5 border border-amber-700/35">
+                      <div className="flex items-center gap-1 bg-[#131720] px-2.5 py-1.5 border border-amber-700/35">
                         {item.cost.map((r, i) => (
                           <ResourceIcon key={`${r}_${i}`} type={r} className="w-5 h-5" />
                         ))}
@@ -276,7 +276,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, onClose, vpToWin =
                   ].map((c) => (
                     <div
                       key={c.name}
-                      className="p-3 bg-[#2a2018] border border-amber-700/35 flex items-center gap-3"
+                      className="p-3 bg-[#222836] border border-amber-700/35 flex items-center gap-3"
                     >
                       <img
                         src={c.png}

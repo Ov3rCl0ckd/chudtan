@@ -109,14 +109,14 @@ export const Lobby: React.FC<LobbyProps> = ({
     const me = gameState.players.find((p) => p.id === identity.playerId);
 
     return (
-      <div className="h-full overflow-y-auto bg-[radial-gradient(circle_at_25%_15%,_#3d2a1c_0%,_#221710_50%,_#120c08_100%)] text-[#f5efe6] p-5 md:p-8">
+      <div className="h-full overflow-y-auto bg-[radial-gradient(circle_at_25%_15%,_#232a3b_0%,_#151923_50%,_#0e1118_100%)] text-[#f5efe6] p-5 md:p-8">
         <div className="max-w-6xl mx-auto">
           {/* Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3.5">
               <button
                 onClick={onLeaveRoom}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#38291f] border border-amber-700/35 text-sm font-bold text-amber-100 cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#2c3446] border border-amber-700/35 text-sm font-bold text-amber-100 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 Leave
@@ -143,7 +143,7 @@ export const Lobby: React.FC<LobbyProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={onOpenRules}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#38291f] border border-amber-500/40 text-sm font-extrabold text-amber-200 cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#2c3446] border border-amber-500/40 text-sm font-extrabold text-amber-200 cursor-pointer"
                 title="View Game Rules"
               >
                 <BookOpen className="w-4 h-4" />
@@ -151,7 +151,7 @@ export const Lobby: React.FC<LobbyProps> = ({
               </button>
               <button
                 onClick={onOpenLeaderboard}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#38291f] border border-amber-500/40 text-sm font-extrabold text-amber-300 cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2a1f17] hover:bg-[#2c3446] border border-amber-500/40 text-sm font-extrabold text-amber-300 cursor-pointer"
               >
                 <Trophy className="w-4 h-4" />
                 Leaderboard
@@ -162,7 +162,7 @@ export const Lobby: React.FC<LobbyProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Players & Color Picker */}
             <div className="lg:col-span-5">
-              <div className="bg-[#1e1611]/95 border border-amber-700/35 rounded-2xl p-6 shadow-2xl">
+              <div className="bg-[#181c26]/95 border border-amber-700/35 rounded-2xl p-6 shadow-2xl">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-black text-amber-100 flex items-center gap-2 text-sm uppercase tracking-wider">
                     <Users className="w-4 h-4 text-amber-400" />
@@ -182,7 +182,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   {gameState.players.map((p) => (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#2a2018] border border-amber-700/25"
+                      className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#222836] border border-amber-700/25"
                     >
                       <div className="flex items-center gap-3">
                         <span
@@ -242,7 +242,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         onChange={(e) => onNameChange(e.target.value)}
                         placeholder={identity.discordDefaultName || 'Enter your nickname...'}
                         maxLength={20}
-                        className="w-full px-3 py-2 bg-[#2a2018] border-2 border-amber-700/45 focus:border-amber-400 focus:outline-none text-amber-50 font-bold text-sm"
+                        className="w-full px-3 py-2 bg-[#222836] border-2 border-amber-700/45 focus:border-amber-400 focus:outline-none text-amber-50 font-bold text-sm"
                       />
                     </div>
                     <div>
@@ -300,7 +300,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         <button
                           onClick={onStartGame}
                           disabled={!canHostStart}
-                          className="w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 disabled:bg-[#2a2018] disabled:border-stone-700 disabled:text-stone-400 transition-all cursor-pointer"
+                          className="w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 disabled:bg-[#222836] disabled:border-stone-700 disabled:text-stone-400 transition-all cursor-pointer"
                         >
                           <Play className="w-4 h-4 fill-current" />
                           {gameState.players.length < 2
@@ -312,7 +312,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                       );
                     }
                     return (
-                      <div className="text-center py-2.5 rounded-xl bg-[#2a2018] text-stone-300 text-xs font-semibold">
+                      <div className="text-center py-2.5 rounded-xl bg-[#222836] text-stone-300 text-xs font-semibold">
                         {me
                           ? `Match starts automatically once everyone clicks Ready (${totalReady}/${gameState.players.length} Ready)`
                           : '👁️ You are spectating — waiting for players to ready up...'}
@@ -325,7 +325,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
             {/* Right: Live Map Preview + Map Picker & Match Rules */}
             <div className="lg:col-span-7">
-              <div className="bg-[#1e1611]/95 border border-amber-700/35 rounded-2xl p-6 shadow-2xl space-y-5">
+              <div className="bg-[#181c26]/95 border border-amber-700/35 rounded-2xl p-6 shadow-2xl space-y-5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-black text-amber-100 flex items-center gap-2 text-sm uppercase tracking-wider">
                     <Compass className="w-4 h-4 text-amber-400" />
@@ -333,7 +333,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   </h2>
                   <button
                     onClick={() => setPreviewSeed((s) => s + 1)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a2018] hover:bg-[#38291f] border border-amber-700/35 text-xs font-bold text-amber-200 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#222836] hover:bg-[#2c3446] border border-amber-700/35 text-xs font-bold text-amber-200 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Shuffle Preview
@@ -358,7 +358,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         className={`text-left p-3 rounded-xl border-2 transition-all ${
                           active
                             ? 'border-amber-400 bg-amber-500/15'
-                            : 'border-amber-700/25 bg-[#2a2018] hover:bg-[#33271d]'
+                            : 'border-amber-700/25 bg-[#222836] hover:bg-[#33271d]'
                         } ${isHost ? 'cursor-pointer' : 'cursor-default'}`}
                       >
                         <div className="font-extrabold text-amber-50 text-xs truncate">
@@ -379,7 +379,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                     Match Rules
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25">
                       <label className="text-xs text-stone-400 block">Max Players</label>
                       <select
                         disabled={!isHost}
@@ -387,7 +387,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         onChange={(e) =>
                           onUpdateSettings({ maxPlayers: Number(e.target.value) })
                         }
-                        className="mt-1.5 w-full bg-[#17110d] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
+                        className="mt-1.5 w-full bg-[#131720] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
                       >
                         {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                           <option key={n} value={n}>
@@ -397,13 +397,13 @@ export const Lobby: React.FC<LobbyProps> = ({
                       </select>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25">
                       <label className="text-xs text-stone-400 block">VP to Win</label>
                       <select
                         disabled={!isHost}
                         value={gameState.settings.vpToWin}
                         onChange={(e) => onUpdateSettings({ vpToWin: Number(e.target.value) })}
-                        className="mt-1.5 w-full bg-[#17110d] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
+                        className="mt-1.5 w-full bg-[#131720] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
                       >
                         {[8, 10, 12, 14, 15].map((n) => (
                           <option key={n} value={n}>
@@ -413,7 +413,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                       </select>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25">
                       <label className="text-xs text-stone-400 block">Discard Limit</label>
                       <select
                         disabled={!isHost}
@@ -421,7 +421,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         onChange={(e) =>
                           onUpdateSettings({ discardLimit: Number(e.target.value) })
                         }
-                        className="mt-1.5 w-full bg-[#17110d] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
+                        className="mt-1.5 w-full bg-[#131720] border border-amber-700/35 rounded-lg px-2.5 py-1.5 text-sm font-bold text-amber-50"
                       >
                         {[7, 8, 9, 10].map((n) => (
                           <option key={n} value={n}>
@@ -431,7 +431,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                       </select>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400">Friendly Robber</label>
                       <button
                         disabled={!isHost}
@@ -443,14 +443,14 @@ export const Lobby: React.FC<LobbyProps> = ({
                         className={`mt-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                           gameState.settings.friendlyRobber
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            : 'bg-[#17110d] text-stone-400 border border-amber-700/30'
+                            : 'bg-[#131720] text-stone-400 border border-amber-700/30'
                         }`}
                       >
                         {gameState.settings.friendlyRobber ? 'ON' : 'OFF'}
                       </button>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400" title="Uses a shuffled 36-card 2d6 deck for fair roll distribution">
                         Balanced Dice
                       </label>
@@ -464,14 +464,14 @@ export const Lobby: React.FC<LobbyProps> = ({
                         className={`mt-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                           gameState.settings.balancedDice
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            : 'bg-[#17110d] text-stone-400 border border-amber-700/30'
+                            : 'bg-[#131720] text-stone-400 border border-amber-700/30'
                         }`}
                       >
                         {gameState.settings.balancedDice ? 'ON' : 'OFF'}
                       </button>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400" title="Enable/disable Gold River hexes (wild resource tiles)">
                         Gold Rush Tiles
                       </label>
@@ -485,14 +485,14 @@ export const Lobby: React.FC<LobbyProps> = ({
                         className={`mt-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                           gameState.settings.goldTiles
                             ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50'
-                            : 'bg-[#17110d] text-stone-400 border border-amber-700/30'
+                            : 'bg-[#131720] text-stone-400 border border-amber-700/30'
                         }`}
                       >
                         {gameState.settings.goldTiles ? 'ON' : 'OFF'}
                       </button>
                     </div>
 
-                    <div className="bg-[#2a2018] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400" title="Auto-skips turn if a player doesn't act in time">
                         Turn Timer
                       </label>
@@ -502,7 +502,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                         onChange={(e) =>
                           onUpdateSettings({ turnTimerSeconds: Number(e.target.value) })
                         }
-                        className="mt-1.5 py-1.5 px-2 rounded-lg bg-[#17110d] border border-amber-700/35 text-xs font-extrabold text-amber-200 focus:outline-none cursor-pointer disabled:opacity-60"
+                        className="mt-1.5 py-1.5 px-2 rounded-lg bg-[#131720] border border-amber-700/35 text-xs font-extrabold text-amber-200 focus:outline-none cursor-pointer disabled:opacity-60"
                       >
                         <option value={0}>Off</option>
                         <option value={30}>30s</option>
@@ -524,7 +524,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   // --- HOME SCREEN ---
   return (
-    <div className="h-full overflow-y-auto bg-[radial-gradient(circle_at_25%_15%,_#3d2a1c_0%,_#221710_50%,_#120c08_100%)] text-[#f5efe6] p-5 md:p-8">
+    <div className="h-full overflow-y-auto bg-[radial-gradient(circle_at_25%_15%,_#232a3b_0%,_#151923_50%,_#0e1118_100%)] text-[#f5efe6] p-5 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Hero Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
@@ -554,7 +554,7 @@ export const Lobby: React.FC<LobbyProps> = ({
           <div className="flex items-center gap-2.5">
             <button
               onClick={onOpenRules}
-              className="pixel-btn flex items-center gap-2 px-4 py-3 bg-[#2a1f17] hover:bg-[#38291f] border-2 border-amber-500/45 text-amber-200 font-extrabold text-sm cursor-pointer"
+              className="pixel-btn flex items-center gap-2 px-4 py-3 bg-[#2a1f17] hover:bg-[#2c3446] border-2 border-amber-500/45 text-amber-200 font-extrabold text-sm cursor-pointer"
               title="View Game Rules"
             >
               <BookOpen className="w-5 h-5" />
@@ -562,7 +562,7 @@ export const Lobby: React.FC<LobbyProps> = ({
             </button>
             <button
               onClick={onOpenLeaderboard}
-              className="pixel-btn flex items-center gap-2 px-5 py-3 bg-[#2a1f17] hover:bg-[#38291f] border-2 border-amber-500/45 text-amber-300 font-extrabold text-sm cursor-pointer"
+              className="pixel-btn flex items-center gap-2 px-5 py-3 bg-[#2a1f17] hover:bg-[#2c3446] border-2 border-amber-500/45 text-amber-300 font-extrabold text-sm cursor-pointer"
             >
               <Trophy className="w-5 h-5" />
               Leaderboard
@@ -573,7 +573,7 @@ export const Lobby: React.FC<LobbyProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Play Panel & Live Tables (with Spectate!) */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="bg-[#1e1611] pixel-panel border-2 border-amber-700/50 p-6 space-y-5">
+            <div className="bg-[#181c26] pixel-panel border-2 border-amber-700/50 p-6 space-y-5">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-amber-200/80">
@@ -598,7 +598,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   onChange={(e) => onNameChange(e.target.value)}
                   placeholder={identity.discordDefaultName || 'Enter your nickname...'}
                   maxLength={20}
-                  className="w-full px-4 py-3 bg-[#2a2018] border-2 border-amber-700/50 focus:border-amber-400 focus:outline-none text-amber-50 font-bold text-sm"
+                  className="w-full px-4 py-3 bg-[#222836] border-2 border-amber-700/50 focus:border-amber-400 focus:outline-none text-amber-50 font-bold text-sm"
                 />
               </div>
 
@@ -635,7 +635,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="ROOM CODE"
                   maxLength={6}
-                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-[#2a2018] border border-amber-700/35 focus:border-amber-400 focus:outline-none text-amber-50 font-mono font-bold tracking-widest uppercase text-base"
+                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-[#222836] border border-amber-700/35 focus:border-amber-400 focus:outline-none text-amber-50 font-mono font-bold tracking-widest uppercase text-base"
                 />
                 <button
                   onClick={() => joinCode.trim() && onJoinRoom(joinCode.trim())}
@@ -645,7 +645,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                 </button>
                 <button
                   onClick={() => joinCode.trim() && onSpectateRoom(joinCode.trim())}
-                  className="pixel-btn px-4 py-3 bg-[#2a2018] hover:bg-[#38291f] border-2 border-amber-500/45 text-amber-300 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer"
+                  className="pixel-btn px-4 py-3 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/45 text-amber-300 font-extrabold text-sm flex items-center gap-1.5 cursor-pointer"
                   title="Spectate this room by code"
                 >
                   <Eye className="w-4 h-4" />
@@ -660,7 +660,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
           {/* Right: Live Map Preview + 10-Map Selector */}
           <div className="lg:col-span-7">
-            <div className="bg-[#1e1611] pixel-panel border-2 border-amber-700/50 p-6 space-y-5">
+            <div className="bg-[#181c26] pixel-panel border-2 border-amber-700/50 p-6 space-y-5">
               {/* Top: Live Map Preview */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -670,7 +670,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   </h2>
                   <button
                     onClick={() => setPreviewSeed((s) => s + 1)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a2018] hover:bg-[#38291f] border border-amber-700/35 text-xs font-bold text-amber-200 cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#222836] hover:bg-[#2c3446] border border-amber-700/35 text-xs font-bold text-amber-200 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Randomize Tiles
@@ -694,7 +694,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                     mapFilter === 'all'
                       ? 'bg-amber-500 text-[#1c140d]'
-                      : 'bg-[#2a2018] text-stone-300 hover:text-amber-200'
+                      : 'bg-[#222836] text-stone-300 hover:text-amber-200'
                   }`}
                 >
                   All Maps ({MAP_LIST.length})
@@ -704,7 +704,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer ${
                     mapFilter === 'countries'
                       ? 'bg-amber-500 text-[#1c140d]'
-                      : 'bg-[#2a2018] text-stone-300 hover:text-amber-200'
+                      : 'bg-[#222836] text-stone-300 hover:text-amber-200'
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5" />
@@ -715,7 +715,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                     mapFilter === 'islands'
                       ? 'bg-amber-500 text-[#1c140d]'
-                      : 'bg-[#2a2018] text-stone-300 hover:text-amber-200'
+                      : 'bg-[#222836] text-stone-300 hover:text-amber-200'
                   }`}
                 >
                   Islands & Continents (6)
@@ -733,12 +733,12 @@ export const Lobby: React.FC<LobbyProps> = ({
                       className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer ${
                         active
                           ? 'border-amber-400 bg-gradient-to-br from-amber-500/20 to-orange-500/10 shadow-lg'
-                          : 'border-amber-700/25 bg-[#2a2018] hover:bg-[#33271d]'
+                          : 'border-amber-700/25 bg-[#222836] hover:bg-[#33271d]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-extrabold text-amber-50 text-sm">{m.name}</span>
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#17110d] text-amber-300 border border-amber-500/35 shrink-0">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#131720] text-amber-300 border border-amber-500/35 shrink-0">
                           {m.badge}
                         </span>
                       </div>

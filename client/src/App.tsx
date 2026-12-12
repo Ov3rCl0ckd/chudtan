@@ -251,7 +251,7 @@ export default function App() {
     const me = gameState?.players.find((p) => p.id === identity.playerId);
 
     return (
-      <div className="h-full w-full bg-[radial-gradient(circle_at_30%_20%,_#3d2a1c_0%,_#1a120c_70%,_#0e0906_100%)] text-[#f5efe6] flex flex-col items-center justify-center p-3 text-center select-none border-2 border-amber-500/50">
+      <div className="h-full w-full bg-[radial-gradient(circle_at_30%_20%,_#232a3b_0%,_#151923_70%,_#0b0e14_100%)] text-[#f5efe6] flex flex-col items-center justify-center p-3 text-center select-none border-2 border-amber-500/50">
         <div className="text-base font-black tracking-tight text-amber-50 font-pixel-title">
           CHUD<span className="text-amber-400">TAN</span>
         </div>
@@ -262,7 +262,7 @@ export default function App() {
               className={`px-2.5 py-1 text-xs font-black border ${
                 isMyTurn
                   ? 'bg-amber-400 border-amber-200 text-[#1c140d]'
-                  : 'bg-[#261d16] border-amber-600/40 text-amber-100'
+                  : 'bg-[#1f2533] border-amber-600/40 text-amber-100'
               }`}
             >
               {isMyTurn ? 'YOUR TURN!' : `${current.name}'s Turn`}

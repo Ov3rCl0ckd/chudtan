@@ -49,9 +49,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
 
   return (
     <div className="fixed top-16 right-3 bottom-4 z-40 w-[440px] max-w-[92vw] pointer-events-auto flex flex-col">
-      <div className="pixel-panel w-full h-full flex flex-col bg-[#1e1611]/96 backdrop-blur-md border-2 border-amber-500/70 overflow-hidden text-[#f5efe6] shadow-2xl">
+      <div className="pixel-panel w-full h-full flex flex-col bg-[#181c26]/96 backdrop-blur-md border-2 border-amber-500/70 overflow-hidden text-[#f5efe6] shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#17110d] border-b-2 border-amber-700/40 shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 bg-[#131720] border-b-2 border-amber-700/40 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-amber-500/20 border-2 border-amber-400/50">
               <Trophy className="w-4 h-4 text-amber-300" />
@@ -70,19 +70,19 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-white bg-[#2a2018] border border-amber-700/40 cursor-pointer"
+            className="p-1.5 text-stone-400 hover:text-white bg-[#222836] border border-amber-700/40 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b-2 border-amber-700/35 bg-[#17110d] shrink-0">
+        <div className="flex border-b-2 border-amber-700/35 bg-[#131720] shrink-0">
           <button
             onClick={() => setTab('rankings')}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
               tab === 'rankings'
-                ? 'border-amber-400 text-amber-300 bg-[#2a2018]'
+                ? 'border-amber-400 text-amber-300 bg-[#222836]'
                 : 'border-transparent text-stone-400 hover:text-amber-100'
             }`}
           >
@@ -93,7 +93,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
             onClick={() => setTab('matches')}
             className={`flex-1 py-2.5 text-[11px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
               tab === 'matches'
-                ? 'border-amber-400 text-amber-300 bg-[#2a2018]'
+                ? 'border-amber-400 text-amber-300 bg-[#222836]'
                 : 'border-transparent text-stone-400 hover:text-amber-100'
             }`}
           >
