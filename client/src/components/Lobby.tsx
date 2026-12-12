@@ -53,7 +53,9 @@ interface LobbyProps {
   onChangeColor: (color: PlayerColor) => void;
   onAddBot: () => void;
   onRemovePlayer: (playerId: string) => void;
+  onToggleReady: () => void;
   onStartGame: () => void;
+  reconnectRoomCode?: string | null;
   onOpenLeaderboard: () => void;
   onOpenRules: () => void;
 }
@@ -71,7 +73,9 @@ export const Lobby: React.FC<LobbyProps> = ({
   onChangeColor,
   onAddBot,
   onRemovePlayer,
+  onToggleReady,
   onStartGame,
+  reconnectRoomCode,
   onOpenLeaderboard,
   onOpenRules,
 }) => {
@@ -195,14 +199,25 @@ export const Lobby: React.FC<LobbyProps> = ({
                           </span>
                         )}
                       </div>
-                      {isHost && p.id !== gameState.hostId && (
-                        <button
-                          onClick={() => onRemovePlayer(p.id)}
-                          className="p-1 text-stone-400 hover:text-rose-400 rounded cursor-pointer"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {p.isBot || p.ready ? (
+                          <span className="text-[11px] px-2 py-0.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+                            READY ✓
+                          </span>
+                        ) : (
+                          <span className="text-[11px] px-2 py-0.5 bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold">
+                            WAITING
+                          </span>
+                        )}
+                        {isHost && p.id !== gameState.hostId && (
+                          <button
+                            onClick={() => onRemovePlayer(p.id)}
+                            className="p-1 text-stone-400 hover:text-rose-400 rounded cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -257,26 +272,53 @@ export const Lobby: React.FC<LobbyProps> = ({
                   </div>
                 )}
 
-                {/* Start Game */}
-                <div className="mt-6">
-                  {isHost ? (
+                {/* Ready Check & Start Game */}
+                <div className="mt-6 space-y-2.5">
+                  {me && (
                     <button
-                      onClick={onStartGame}
-                      disabled={gameState.players.length < 2}
-                      className="w-full py-4 rounded-xl font-black text-base flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:brightness-110 disabled:from-stone-800 disabled:to-stone-800 disabled:text-stone-500 text-[#1c140d] shadow-xl shadow-amber-500/20 transition-all cursor-pointer"
+                      onClick={onToggleReady}
+                      className={`pixel-btn w-full py-3.5 font-black text-base flex items-center justify-center gap-2 border-2 transition-all cursor-pointer ${
+                        me.ready
+                          ? 'bg-emerald-500 border-emerald-200 text-stone-950'
+                          : 'bg-amber-400 border-amber-200 text-[#1c140d]'
+                      }`}
                     >
-                      <Play className="w-5 h-5 fill-current" />
-                      {gameState.players.length < 2
-                        ? 'Add a Bot or Friend to Start'
-                        : `Start Match (${gameState.players.length} Players)`}
+                      <Check className="w-5 h-5 stroke-[3]" />
+                      {me.ready ? "I'm Ready ✓ (Click to Cancel)" : "Click When Ready — I'm Ready!"}
                     </button>
-                  ) : (
-                    <div className="text-center py-3.5 rounded-xl bg-[#2a2018] text-stone-400 text-sm font-semibold">
-                      {me
-                        ? 'Waiting for host to launch the island...'
-                        : '👁️ You are spectating — waiting for match to start...'}
-                    </div>
                   )}
+
+                  {(() => {
+                    const otherUnready = gameState.players.filter(
+                      (p) => !p.isBot && p.id !== gameState.hostId && !p.ready
+                    );
+                    const totalReady = gameState.players.filter((p) => p.isBot || p.ready).length;
+                    if (isHost) {
+                      const canHostStart =
+                        gameState.players.length >= 2 && otherUnready.length === 0;
+                      return (
+                        <button
+                          onClick={onStartGame}
+                          disabled={!canHostStart}
+                          className="w-full py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 disabled:bg-[#2a2018] disabled:border-stone-700 disabled:text-stone-400 transition-all cursor-pointer"
+                        >
+                          <Play className="w-4 h-4 fill-current" />
+                          {gameState.players.length < 2
+                            ? 'Add a Bot or Friend to Start'
+                            : otherUnready.length > 0
+                            ? `Waiting for ${otherUnready.map((p) => p.name).join(', ')} (${totalReady}/${gameState.players.length} Ready)`
+                            : `Start Match Now (${gameState.players.length} Players)`}
+                        </button>
+                      );
+                    }
+                    return (
+                      <div className="text-center py-2.5 rounded-xl bg-[#2a2018] text-stone-300 text-xs font-semibold">
+                        {me
+                          ? `Match starts automatically once everyone clicks Ready (${totalReady}/${gameState.players.length} Ready)`
+                          : '👁️ You are spectating — waiting for players to ready up...'}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -559,6 +601,16 @@ export const Lobby: React.FC<LobbyProps> = ({
                   className="w-full px-4 py-3 bg-[#2a2018] border-2 border-amber-700/50 focus:border-amber-400 focus:outline-none text-amber-50 font-bold text-sm"
                 />
               </div>
+
+              {reconnectRoomCode && (
+                <button
+                  onClick={() => onJoinRoom(reconnectRoomCode)}
+                  className="pixel-btn w-full py-3.5 px-4 bg-emerald-500 border-2 border-emerald-200 text-stone-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Reconnect to Match #{reconnectRoomCode}
+                </button>
+              )}
 
               <button
                 onClick={() => onCreateRoom(selectedMap)}

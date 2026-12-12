@@ -120,6 +120,7 @@ export class RoomManager {
       color,
       isBot,
       connected: true,
+      ready: isBot,
       resources: emptyResources(),
       wildcards: 1,
       devCards: [],
@@ -434,9 +435,13 @@ export class RoomManager {
 
         const existing = room.state.players.find((p) => p.id === payload.playerId);
         if (existing) {
+          const wasOffline = !existing.connected;
           existing.connected = true;
           existing.name = payload.name;
           if (payload.avatarUrl) existing.avatarUrl = payload.avatarUrl;
+          if (wasOffline && room.state.phase !== 'lobby') {
+            addLog(room.state, `🔄 ${existing.name} reconnected to the match!`, 'system', existing);
+          }
         } else {
           if (room.state.phase !== 'lobby') {
             sendError('Game has already started.');
@@ -525,18 +530,11 @@ export class RoomManager {
       this.io.emit('rooms_list', this.getPublicRooms());
     });
 
-    socket.on('start_game', () => {
-      const room = getRoom();
-      if (!room || !currentPlayerId) return;
-      if (room.state.hostId !== currentPlayerId || room.state.phase !== 'lobby') return;
-      if (room.state.players.length < 2) {
-        sendError('Need at least 2 players (you can add an AI Bot!).');
-        return;
-      }
-
+    const launchMatch = (room: RoomContainer) => {
       room.state.players = shuffle(room.state.players);
       for (const p of room.state.players) {
         p.wildcards = 1;
+        p.ready = true;
       }
       room.state.board = generateBoard(room.state.settings.mapId, {
         goldTiles: Boolean(room.state.settings.goldTiles),
@@ -562,6 +560,47 @@ export class RoomManager {
       );
       this.broadcastState(room);
       this.io.emit('rooms_list', this.getPublicRooms());
+    };
+
+    socket.on('toggle_ready', () => {
+      const room = getRoom();
+      if (!room || !currentPlayerId || room.state.phase !== 'lobby') return;
+      const p = room.state.players.find((pl) => pl.id === currentPlayerId);
+      if (!p || p.isBot) return;
+      p.ready = !p.ready;
+      addLog(
+        room.state,
+        p.ready ? `✅ ${p.name} is ready!` : `${p.name} is no longer ready.`,
+        'system',
+        p
+      );
+      if (
+        room.state.players.length >= 2 &&
+        room.state.players.every((pl) => pl.isBot || pl.ready)
+      ) {
+        launchMatch(room);
+        return;
+      }
+      this.broadcastState(room);
+    });
+
+    socket.on('start_game', () => {
+      const room = getRoom();
+      if (!room || !currentPlayerId) return;
+      if (room.state.hostId !== currentPlayerId || room.state.phase !== 'lobby') return;
+      if (room.state.players.length < 2) {
+        sendError('Need at least 2 players (you can add an AI Bot!).');
+        return;
+      }
+      const unready = room.state.players.filter(
+        (p) => !p.isBot && p.id !== currentPlayerId && !p.ready
+      );
+      if (unready.length > 0) {
+        sendError(`Waiting for ${unready.map((p) => p.name).join(', ')} to click "I'm Ready"!`);
+        return;
+      }
+
+      launchMatch(room);
     });
 
     socket.on('rematch', () => {
@@ -572,6 +611,7 @@ export class RoomManager {
       for (const p of room.state.players) {
         p.resources = emptyResources();
         p.wildcards = 1;
+        p.ready = p.isBot;
         p.devCards = [];
         p.knightsPlayed = 0;
         p.settlementsLeft = 5;

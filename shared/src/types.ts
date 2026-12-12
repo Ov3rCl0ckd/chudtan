@@ -158,6 +158,7 @@ export interface PlayerState {
   color: PlayerColor;
   isBot: boolean;
   connected: boolean;
+  ready?: boolean; // Lobby ready-check state (bots are always ready)
   resources: ResourceMap;
   wildcards: number; // 'Any' (?) wildcard cards — everyone starts with 1!
   devCards: DevCardInstance[];

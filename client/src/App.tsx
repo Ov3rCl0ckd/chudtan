@@ -17,10 +17,16 @@ import { GameView } from './components/GameView';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { RulesModal } from './components/RulesModal';
 
+const ACTIVE_ROOM_KEY = 'catan_active_room';
+const RECONNECT_ROOM_KEY = 'catan_reconnect_room';
+
 export default function App() {
   const [identity, setIdentity] = useState<UserIdentity>(() => getLocalIdentity());
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [publicRooms, setPublicRooms] = useState<RoomSummary[]>([]);
+  const [reconnectCode, setReconnectCode] = useState<string | null>(() =>
+    typeof window !== 'undefined' ? localStorage.getItem(RECONNECT_ROOM_KEY) : null
+  );
   const [matchRecord, setMatchRecord] = useState<MatchRecord | null>(null);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -42,12 +48,53 @@ export default function App() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3500);
   };
 
+  // Warn before closing/refreshing tab during an active match & persist reconnect room
+  useEffect(() => {
+    const inActiveMatch = Boolean(
+      gameState && gameState.phase !== 'lobby' && gameState.phase !== 'finished'
+    );
+    if (inActiveMatch && gameState) {
+      const amSeated = gameState.players.some((p) => p.id === identity.playerId);
+      if (amSeated) {
+        localStorage.setItem(ACTIVE_ROOM_KEY, gameState.roomCode);
+        localStorage.setItem(RECONNECT_ROOM_KEY, gameState.roomCode);
+        setReconnectCode(gameState.roomCode);
+      }
+    } else if (gameState?.phase === 'finished') {
+      localStorage.removeItem(ACTIVE_ROOM_KEY);
+      localStorage.removeItem(RECONNECT_ROOM_KEY);
+      setReconnectCode(null);
+    }
+
+    if (!inActiveMatch) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [gameState?.phase, gameState?.roomCode, identity.playerId]);
+
   useEffect(() => {
     const socket = getSocket();
 
     // Initialize Discord Activity SDK if running inside Discord (falls back seamlessly to browser)
     initIdentity().then((resolved) => {
       setIdentity(resolved);
+      // Auto-reconnect if player refreshed mid-match
+      const savedActive = localStorage.getItem(ACTIVE_ROOM_KEY);
+      if (savedActive) {
+        socket.emit('join_room', {
+          roomCode: savedActive,
+          playerId: resolved.playerId,
+          name:
+            resolved.name.trim() ||
+            resolved.discordDefaultName ||
+            `Settler-${resolved.playerId.slice(-4).toUpperCase()}`,
+          avatarUrl: resolved.avatarUrl,
+        });
+        return;
+      }
       // If inside a Discord voice channel, check if a room already exists for this call
       if (resolved.isDiscord && resolved.discordChannelId) {
         socket.emit('check_discord_channel', {
@@ -61,6 +108,22 @@ export default function App() {
 
     socket.on('connect', () => {
       socket.emit('list_rooms');
+      // Seamless auto-reconnect after temporary disconnect
+      const savedActive = localStorage.getItem(ACTIVE_ROOM_KEY);
+      if (savedActive) {
+        setIdentity((cur) => {
+          socket.emit('join_room', {
+            roomCode: savedActive,
+            playerId: cur.playerId,
+            name:
+              cur.name.trim() ||
+              cur.discordDefaultName ||
+              `Settler-${cur.playerId.slice(-4).toUpperCase()}`,
+            avatarUrl: cur.avatarUrl,
+          });
+          return cur;
+        });
+      }
     });
 
     socket.on('auto_join_code', (code: string) => {
@@ -88,6 +151,9 @@ export default function App() {
     });
 
     socket.on('error_message', (msg: string) => {
+      if (msg.includes('not found') || msg.includes('already started')) {
+        localStorage.removeItem(ACTIVE_ROOM_KEY);
+      }
       showToast(msg);
     });
 
@@ -163,6 +229,11 @@ export default function App() {
   };
 
   const handleLeaveRoom = () => {
+    localStorage.removeItem(ACTIVE_ROOM_KEY);
+    if (!gameState || gameState.phase === 'lobby' || gameState.phase === 'finished') {
+      localStorage.removeItem(RECONNECT_ROOM_KEY);
+      setReconnectCode(null);
+    }
     socket.emit('leave_room');
     setGameState(null);
     setMatchRecord(null);
@@ -246,7 +317,16 @@ export default function App() {
           onChangeColor={(color: PlayerColor) => socket.emit('change_color', color)}
           onAddBot={() => socket.emit('add_bot')}
           onRemovePlayer={(pid: string) => socket.emit('remove_player', pid)}
+          onToggleReady={() => socket.emit('toggle_ready')}
           onStartGame={() => socket.emit('start_game')}
+          reconnectRoomCode={
+            reconnectCode &&
+            publicRooms.some(
+              (r) => r.roomCode === reconnectCode && r.phase !== 'finished'
+            )
+              ? reconnectCode
+              : null
+          }
           onOpenLeaderboard={() => setLeaderboardOpen(true)}
           onOpenRules={() => setRulesOpen(true)}
         />

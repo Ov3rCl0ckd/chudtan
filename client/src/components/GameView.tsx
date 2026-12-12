@@ -213,6 +213,7 @@ export const GameView: React.FC<GameViewProps> = ({
   } | null>(null);
   const [devModal, setDevModal] = useState<null | 'year_of_plenty' | 'monopoly'>(null);
   const [wildcardPickerOpen, setWildcardPickerOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [showDiceStats, setShowDiceStats] = useState(false);
   const [muted, setMuted] = useState(() => sound.isMuted());
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -655,7 +656,13 @@ export const GameView: React.FC<GameViewProps> = ({
               <span className="hidden xl:inline">Ranks</span>
             </button>
             <button
-              onClick={onLeave}
+              onClick={() => {
+                if (state.phase === 'finished' || isSpectator) {
+                  onLeave();
+                } else {
+                  setConfirmLeaveOpen(true);
+                }
+              }}
               className="p-2 px-3 rounded-xl hover:bg-rose-950/90 backdrop-blur-md border text-stone-300 hover:text-rose-200 text-xs font-bold shadow-xl cursor-pointer"
               style={{ backgroundColor: mapTheme.panelBg, borderColor: mapTheme.borderColor }}
               title="Leave Match"
@@ -1456,6 +1463,11 @@ export const GameView: React.FC<GameViewProps> = ({
                           BOT
                         </span>
                       )}
+                      {!p.isBot && !p.connected && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/40 text-rose-300 font-bold">
+                          OFFLINE
+                        </span>
+                      )}
                     </div>
                     <div
                       className="px-2.5 py-0.5 rounded-lg bg-[#140f0b] border border-amber-500/40 text-sm font-black text-amber-400 shrink-0"
@@ -1624,6 +1636,45 @@ export const GameView: React.FC<GameViewProps> = ({
         onPlayYearOfPlenty={(r1, r2) => onPlayDevCard('year_of_plenty', { r1, r2 })}
         onPlayMonopoly={(resource) => onPlayDevCard('monopoly', { resource })}
       />
+
+      {/* Are You Sure? Leave Match Confirmation */}
+      {confirmLeaveOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="pixel-panel w-full max-w-sm bg-[#1e1611] border-2 border-amber-500/80 p-5 text-[#f5efe6] space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-rose-500/20 border-2 border-rose-400/60">
+                <LogOut className="w-5 h-5 text-rose-300" />
+              </div>
+              <div>
+                <h3 className="font-black text-base text-amber-50">Leave Match?</h3>
+                <p className="text-xs text-stone-400">Are you sure you want to exit?</p>
+              </div>
+            </div>
+            <p className="text-xs text-stone-300 leading-relaxed bg-[#140f0b] p-3 border border-amber-700/35">
+              Your seat &amp; cards stay reserved in room{' '}
+              <span className="font-mono font-bold text-amber-300">#{state.roomCode}</span> — you
+              can reconnect anytime from the home screen!
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                onClick={() => setConfirmLeaveOpen(false)}
+                className="pixel-btn py-2.5 bg-[#2a2018] hover:bg-[#382b22] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
+              >
+                Stay in Game
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmLeaveOpen(false);
+                  onLeave();
+                }}
+                className="pixel-btn py-2.5 bg-rose-600 hover:bg-rose-500 border-2 border-rose-300 text-white font-bold text-xs cursor-pointer"
+              >
+                Yes, Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <VictoryModal
         state={state}
