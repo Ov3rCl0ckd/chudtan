@@ -1,0 +1,27 @@
+name: Feature Request
+description: Suggest a new map, rule, UI polish, or Discord feature for CHUDTAN
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to add or change?
+      placeholder: Describe your idea clearly...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area of the game
+      options:
+        - Gameplay / Catan Rules
+        - Maps / Themes
+        - UI / Pixel Art / Animations
+        - Discord Integration / Leaderboards
+        - Other
+  - type: textarea
+    id: details
+    attributes:
+      label: Extra details or examples
+      placeholder: How should it work or look? (Screenshots/links welcome!)

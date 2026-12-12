@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a gameplay, UI, or Discord Activity bug in CHUDTAN
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly.
+      placeholder: e.g., Two ports overlapped on the UK map...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did it happen?
+      options:
+        - Discord Activity (Voice Call)
+        - Web Browser (Desktop)
+        - Web Browser (Mobile)
+    validations:
+      required: true
+  - type: input
+    id: map
+    attributes:
+      label: Map / Room Code (if applicable)
+      placeholder: e.g., USA, UK, Expanded Island
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create a room on ...
+        2. Click ...
+        3. See error
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Notes
+      description: Drag and drop screenshots here if helpful.
