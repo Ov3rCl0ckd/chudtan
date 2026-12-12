@@ -266,7 +266,7 @@ export class RoomManager {
         const existingCode = this.discordChannelToRoom.get(payload.discordChannelId);
         if (!existingCode) return;
         const room = this.rooms.get(existingCode);
-        if (!room) {
+        if (!room || room.state.phase === 'finished') {
           this.discordChannelToRoom.delete(payload.discordChannelId);
           return;
         }
@@ -317,13 +317,15 @@ export class RoomManager {
         const mapId: MapId = payload.mapId || 'classic';
         const mapDef = MAP_DEFINITIONS[mapId] || MAP_DEFINITIONS.classic;
 
-        // If joining from a Discord voice channel that already has an active room, join it!
+        // If joining from a Discord voice channel that already has an active (non-finished) room, join it!
         if (discordChannelId && this.discordChannelToRoom.has(discordChannelId)) {
           const existingCode = this.discordChannelToRoom.get(discordChannelId)!;
-          if (this.rooms.has(existingCode)) {
+          const existingRoom = this.rooms.get(existingCode);
+          if (existingRoom && existingRoom.state.phase !== 'finished') {
             socket.emit('auto_join_code', existingCode);
             return;
           }
+          this.discordChannelToRoom.delete(discordChannelId);
         }
 
         upsertPlayerProfile(playerId, name, avatarUrl, playerId.startsWith('discord:'));
@@ -407,6 +409,10 @@ export class RoomManager {
           sendError(`Room "${code}" not found.`);
           return;
         }
+        if (room.state.phase === 'finished') {
+          sendError(`Match "${code}" has already ended.`);
+          return;
+        }
         currentRoomCode = code;
         currentPlayerId = payload.playerId;
         room.spectators.set(socket.id, { playerId: payload.playerId, name: payload.name });
@@ -424,6 +430,10 @@ export class RoomManager {
         const room = this.rooms.get(code);
         if (!room) {
           sendError(`Room "${code}" not found.`);
+          return;
+        }
+        if (room.state.phase === 'finished') {
+          sendError(`Match "${code}" has already ended.`);
           return;
         }
 

@@ -95,7 +95,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   });
 
   const copyRoomCode = (code: string) => {
-    const url = `${window.location.origin}?room=${code}`;
+    const url = `${window.location.origin}/${code}`;
     navigator.clipboard.writeText(url).catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);

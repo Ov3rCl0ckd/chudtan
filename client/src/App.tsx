@@ -20,6 +20,21 @@ import { RulesModal } from './components/RulesModal';
 const ACTIVE_ROOM_KEY = 'catan_active_room';
 const RECONNECT_ROOM_KEY = 'catan_reconnect_room';
 
+/** Extracts a 5-character room code from /ABCDE or ?room=ABCDE */
+function getRoomCodeFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const qCode = params.get('room');
+  if (qCode && /^[A-Za-z0-9]{4,8}$/.test(qCode.trim())) {
+    return qCode.trim().toUpperCase();
+  }
+  const seg = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (/^[A-Za-z0-9]{5}$/.test(seg)) {
+    return seg.toUpperCase();
+  }
+  return null;
+}
+
 export default function App() {
   const [identity, setIdentity] = useState<UserIdentity>(() => getLocalIdentity());
   const [gameState, setGameState] = useState<GameState | null>(null);
@@ -48,8 +63,15 @@ export default function App() {
     setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3500);
   };
 
-  // Warn before closing/refreshing tab during an active match & persist reconnect room
+  // Keep browser URL synced to /ROOMCODE while in a room, and warn before closing mid-match
   useEffect(() => {
+    if (gameState?.roomCode && !window.location.hostname.endsWith('discordsays.com')) {
+      const targetPath = `/${gameState.roomCode}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState({}, '', targetPath);
+      }
+    }
+
     const inActiveMatch = Boolean(
       gameState && gameState.phase !== 'lobby' && gameState.phase !== 'finished'
     );
@@ -81,11 +103,12 @@ export default function App() {
     // Initialize Discord Activity SDK if running inside Discord (falls back seamlessly to browser)
     initIdentity().then((resolved) => {
       setIdentity(resolved);
-      // Auto-reconnect if player refreshed mid-match
-      const savedActive = localStorage.getItem(ACTIVE_ROOM_KEY);
-      if (savedActive) {
+
+      // Only auto-join a room if the URL explicitly specifies /ROOMCODE or ?room=CODE
+      const urlCode = getRoomCodeFromUrl();
+      if (urlCode) {
         socket.emit('join_room', {
-          roomCode: savedActive,
+          roomCode: urlCode,
           playerId: resolved.playerId,
           name:
             resolved.name.trim() ||
@@ -95,7 +118,8 @@ export default function App() {
         });
         return;
       }
-      // If inside a Discord voice channel, check if a room already exists for this call
+
+      // If inside a Discord voice channel, check if an active room exists for this call
       if (resolved.isDiscord && resolved.discordChannelId) {
         socket.emit('check_discord_channel', {
           discordChannelId: resolved.discordChannelId,
@@ -108,12 +132,12 @@ export default function App() {
 
     socket.on('connect', () => {
       socket.emit('list_rooms');
-      // Seamless auto-reconnect after temporary disconnect
-      const savedActive = localStorage.getItem(ACTIVE_ROOM_KEY);
-      if (savedActive) {
+      // Only auto-reconnect on socket drop if already on a /ROOMCODE URL
+      const urlCode = getRoomCodeFromUrl();
+      if (urlCode) {
         setIdentity((cur) => {
           socket.emit('join_room', {
-            roomCode: savedActive,
+            roomCode: urlCode,
             playerId: cur.playerId,
             name:
               cur.name.trim() ||
@@ -151,23 +175,18 @@ export default function App() {
     });
 
     socket.on('error_message', (msg: string) => {
-      if (msg.includes('not found') || msg.includes('already started')) {
+      if (
+        msg.includes('not found') ||
+        msg.includes('already started') ||
+        msg.includes('already ended')
+      ) {
         localStorage.removeItem(ACTIVE_ROOM_KEY);
+        if (getRoomCodeFromUrl() && !window.location.hostname.endsWith('discordsays.com')) {
+          window.history.replaceState({}, '', '/');
+        }
       }
       showToast(msg);
     });
-
-    // Auto-join room from ?room=CODE invite URL
-    const params = new URLSearchParams(window.location.search);
-    const inviteCode = params.get('room');
-    if (inviteCode) {
-      const local = getLocalIdentity();
-      socket.emit('join_room', {
-        roomCode: inviteCode,
-        playerId: local.playerId,
-        name: local.name.trim() || `Settler-${local.playerId.slice(-4)}`,
-      });
-    }
 
     socket.emit('list_rooms');
 
@@ -237,9 +256,9 @@ export default function App() {
     socket.emit('leave_room');
     setGameState(null);
     setMatchRecord(null);
-    // Clean ?room= param from URL
-    if (window.location.search.includes('room=')) {
-      window.history.replaceState({}, '', window.location.pathname);
+    // Clean /ROOMCODE or ?room= back to main URL /
+    if (!window.location.hostname.endsWith('discordsays.com')) {
+      window.history.replaceState({}, '', '/');
     }
   };
 
