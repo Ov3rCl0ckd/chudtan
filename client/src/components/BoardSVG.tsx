@@ -251,12 +251,14 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
 }) => {
   const board = state.board;
   const hexCount = board ? Object.keys(board.hexes).length : 19;
-  const defaultZoom = hexCount >= 50 ? 1.45 : hexCount >= 30 ? 1.25 : 1.08;
+  const defaultZoom = hexCount >= 50 ? 1.05 : hexCount >= 30 ? 0.96 : 0.98;
 
   const [zoom, setZoom] = useState(defaultZoom);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hoveredBuildingVertexId, setHoveredBuildingVertexId] = useState<string | null>(null);
   const [hoveredRoadEdgeId, setHoveredRoadEdgeId] = useState<string | null>(null);
+  const [rollBurst, setRollBurst] = useState<{ id: number; sum: number } | null>(null);
+  const prevRollsRef = useRef(state.totalRolls || 0);
   const dragging = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
 
@@ -264,6 +266,25 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
     setZoom(defaultZoom);
     setPan({ x: 0, y: 0 });
   }, [board?.mapId, defaultZoom]);
+
+  // One-shot golden hex flash + floating resource card pop-up on each dice roll (never blinks continuously)
+  useEffect(() => {
+    const rolls = state.totalRolls || 0;
+    if (rolls > prevRollsRef.current && state.dice) {
+      prevRollsRef.current = rolls;
+      const sum = state.dice[0] + state.dice[1];
+      if (sum !== 7) {
+        const id = Date.now();
+        setRollBurst({ id, sum });
+        const t = setTimeout(() => {
+          setRollBurst((cur) => (cur?.id === id ? null : cur));
+        }, 1400);
+        return () => clearTimeout(t);
+      }
+    } else if (rolls === 0) {
+      prevRollsRef.current = 0;
+    }
+  }, [state.totalRolls, state.dice]);
 
   const playerMap = useMemo(
     () => new Map(state.players.map((p) => [p.id, p])),
@@ -599,6 +620,20 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                     stroke="rgba(0,0,0,0.28)"
                     strokeWidth={2}
                     shapeRendering="crispEdges"
+                  />
+                )}
+
+                {/* One-shot 1.3s Golden Roll Highlight (never loops/blinks) */}
+                {rollBurst && hex.numberToken === rollBurst.sum && !hex.hasRobber && (
+                  <polygon
+                    key={`glow_${rollBurst.id}_${hex.id}`}
+                    points={points}
+                    fill="rgba(253, 224, 71, 0.18)"
+                    stroke="#fde047"
+                    strokeWidth={6}
+                    shapeRendering="crispEdges"
+                    className="anim-hex-roll-glow"
+                    style={{ pointerEvents: 'none' }}
                   />
                 )}
 
@@ -993,6 +1028,72 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
               </g>
             );
           })()}
+          {/* 6. One-Shot Flying Resource Cards popping off producing hexes on Dice Roll */}
+          {rollBurst &&
+            Object.values(board.hexes)
+              .filter(
+                (h) =>
+                  h.numberToken === rollBurst.sum &&
+                  !h.hasRobber &&
+                  h.terrain !== 'sea' &&
+                  h.terrain !== 'desert'
+              )
+              .map((h) => {
+                const { x: hx, y: hy } = axialToPixel(h.q, h.r, HEX_SIZE);
+                const terrainIcon: Partial<Record<TerrainType, { png?: string; bg: string; border: string }>> = {
+                  forest: { png: '/assets/icons/wood.png', bg: '#e6f5ea', border: '#166534' },
+                  hills: { png: '/assets/icons/brick.png', bg: '#fbe7de', border: '#9a3412' },
+                  pasture: { png: '/assets/icons/sheep.png', bg: '#effbe3', border: '#3f6212' },
+                  fields: { png: '/assets/icons/wheat.png', bg: '#fef5d9', border: '#a16207' },
+                  mountains: { png: '/assets/icons/ore.png', bg: '#e9ecf2', border: '#334155' },
+                  gold: { bg: '#fef3c7', border: '#d97706' },
+                };
+                const card = terrainIcon[h.terrain];
+                if (!card) return null;
+                return (
+                  <g
+                    key={`fly_${rollBurst.id}_${h.id}`}
+                    transform={`translate(${hx}, ${hy - 14})`}
+                    style={{ pointerEvents: 'none' }}
+                  >
+                    <g className="anim-hex-resource-fly" filter="url(#pixelShadow)" shapeRendering="crispEdges">
+                      <rect x="-17" y="-21" width="34" height="42" fill="#0c0a09" />
+                      <rect
+                        x="-15"
+                        y="-19"
+                        width="30"
+                        height="38"
+                        fill={card.bg}
+                        stroke={card.border}
+                        strokeWidth="2.5"
+                      />
+                      {card.png ? (
+                        <image
+                          href={card.png}
+                          x="-12"
+                          y="-12"
+                          width="24"
+                          height="24"
+                          style={{ imageRendering: 'pixelated' }}
+                        />
+                      ) : (
+                        <text
+                          x="0"
+                          y="1"
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill="#b45309"
+                          fontSize="20"
+                          fontWeight="700"
+                          fontFamily="'Chakra Petch', sans-serif"
+                        >
+                          ?
+                        </text>
+                      )}
+                    </g>
+                  </g>
+                );
+              })}
         </g>
       </svg>
     </div>

@@ -117,6 +117,31 @@ class SoundEngine {
     this.playTone(659.25, 0.15, 'triangle', 0.09, 0.09);  // E5
   }
 
+  /** Crisp notification ping when another player proposes a trade */
+  public playTradeOffer() {
+    this.playTone(740, 0.07, 'triangle', 0.08, 0);        // F#5
+    this.playTone(987.77, 0.11, 'triangle', 0.08, 0.07);  // B5
+  }
+
+  /** Triumphant fanfare for Longest Road / Largest Army claim or steal */
+  public playAward() {
+    const notes: Array<[number, number, number]> = [
+      [523.25, 0.1, 0],     // C5
+      [659.25, 0.1, 0.09],  // E5
+      [783.99, 0.1, 0.18],  // G5
+      [1046.5, 0.28, 0.27], // C6
+    ];
+    for (const [freq, dur, delay] of notes) {
+      this.playTone(freq, dur, 'square', 0.06, delay);
+      this.playTone(freq / 2, dur, 'triangle', 0.07, delay);
+    }
+  }
+
+  /** Soft wooden tick when turn timer is low (<= 10s) */
+  public playTimerTick() {
+    this.playTone(880, 0.04, 'triangle', 0.045, 0, 620);
+  }
+
   /** Triumphant 16-bit victory fanfare */
   public playVictory() {
     const notes: Array<[number, number, number]> = [
