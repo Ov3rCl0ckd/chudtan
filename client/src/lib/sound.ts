@@ -85,10 +85,33 @@ class SoundEngine {
     this.playTone(880.0, 0.14, 'square', 0.06, 0.07);    // A5
   }
 
-  /** Tactile wooden placement thud + crisp pop for Road / Settlement / City */
+  /** Crisp double wooden clack-clack for placing a Road */
+  public playBuildRoad() {
+    this.playTone(195, 0.055, 'triangle', 0.14, 0, 125);
+    this.playTone(260, 0.065, 'square', 0.05, 0.055, 220);
+  }
+
+  /** Warm hammer thud + cozy rising home chord for placing a Settlement (House) */
+  public playBuildSettlement() {
+    this.playTone(155, 0.09, 'triangle', 0.17, 0, 88);
+    this.playTone(392.0, 0.09, 'triangle', 0.1, 0.05);   // G4
+    this.playTone(493.88, 0.09, 'triangle', 0.1, 0.12);  // B4
+    this.playTone(587.33, 0.15, 'square', 0.06, 0.19);   // D5
+  }
+
+  /** Heavy stone-fortress boom + royal brass chord for upgrading to a City */
+  public playBuildCity() {
+    this.playTone(110, 0.16, 'triangle', 0.22, 0, 62);   // Deep stone thud
+    this.playTone(261.63, 0.11, 'sawtooth', 0.055, 0.06); // C4
+    this.playTone(329.63, 0.11, 'sawtooth', 0.055, 0.13); // E4
+    this.playTone(392.0, 0.12, 'sawtooth', 0.06, 0.20);   // G4
+    this.playTone(523.25, 0.26, 'square', 0.065, 0.27);   // C5
+    this.playTone(261.63, 0.26, 'triangle', 0.09, 0.27);  // C4 bass
+  }
+
+  /** Fallback generic build sound */
   public playBuild() {
-    this.playTone(170, 0.08, 'triangle', 0.16, 0, 95);
-    this.playTone(340, 0.09, 'square', 0.06, 0.05, 440);
+    this.playBuildSettlement();
   }
 
   /** Warm merchant chime for completed Bank or Player trade */

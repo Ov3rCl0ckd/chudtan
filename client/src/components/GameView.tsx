@@ -424,10 +424,15 @@ export const GameView: React.FC<GameViewProps> = ({
     lastSeenLogIdRef.current = state.logs[state.logs.length - 1].id;
 
     for (const entry of newLogs) {
-      if (entry.kind === 'robber' && entry.message.toLowerCase().includes('stole')) {
+      const lower = entry.message.toLowerCase();
+      if (
+        entry.kind === 'robber' &&
+        !lower.includes('moved the robber') &&
+        !lower.includes('discarded')
+      ) {
         sound.playRobber();
-        setEventBanner({ id: entry.id, text: `🦹 ${entry.message}`, kind: 'steal' });
-        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2450);
+        setEventBanner({ id: entry.id, text: entry.message, kind: 'steal' });
+        setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2800);
       } else if (
         entry.kind === 'trade' &&
         (entry.message.includes('completed a trade') || entry.message.includes('with the Bank'))
@@ -440,7 +445,13 @@ export const GameView: React.FC<GameViewProps> = ({
         setEventBanner({ id: entry.id, text: `🦹 7 ROLLED! ROBBER ACTIVATED!`, kind: 'robber7' });
         setTimeout(() => setEventBanner((b) => (b?.id === entry.id ? null : b)), 2450);
       } else if (entry.kind === 'build') {
-        sound.playBuild();
+        if (lower.includes('city')) {
+          sound.playBuildCity();
+        } else if (lower.includes('road')) {
+          sound.playBuildRoad();
+        } else {
+          sound.playBuildSettlement();
+        }
       } else if (entry.kind === 'dev') {
         sound.playDevCard();
       } else if (entry.kind === 'victory') {
