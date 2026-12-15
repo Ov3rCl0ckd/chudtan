@@ -22,6 +22,7 @@ interface TradeModalProps {
   isMyTurn: boolean;
   initialOffering?: ResourceMap | null;
   initialRequesting?: ResourceMap | null;
+  quickAddSignal?: { resource: ResourceType; mode: 'give' | 'want'; seq: number } | null;
   counterToPlayerId?: string | null;
   counterToPlayerName?: string | null;
   onBankTradeBundle: (offering: ResourceMap, requesting: ResourceMap) => void;
@@ -42,6 +43,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   isMyTurn,
   initialOffering,
   initialRequesting,
+  quickAddSignal,
   counterToPlayerId,
   counterToPlayerName,
   onBankTradeBundle,
@@ -51,6 +53,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [requesting, setRequesting] = useState<ResourceMap>(emptyResources());
   const [offeringAny, setOfferingAny] = useState(0);
   const [requestingAny, setRequestingAny] = useState(0);
+  const lastSeqRef = React.useRef<number>(0);
 
   useEffect(() => {
     if (open) {
@@ -60,6 +63,23 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       setRequestingAny(0);
     }
   }, [open, initialOffering, initialRequesting]);
+
+  // Clicking a resource card in your hand while Trade is open increments it (+1) without resetting!
+  useEffect(() => {
+    if (!open || !quickAddSignal || quickAddSignal.seq === lastSeqRef.current) return;
+    lastSeqRef.current = quickAddSignal.seq;
+    const { resource, mode } = quickAddSignal;
+    if (mode === 'give') {
+      setRequesting((prev) => (prev[resource] > 0 ? { ...prev, [resource]: 0 } : prev));
+      setOffering((prev) => ({
+        ...prev,
+        [resource]: Math.min(me.resources[resource], prev[resource] + 1),
+      }));
+    } else {
+      setOffering((prev) => (prev[resource] > 0 ? { ...prev, [resource]: 0 } : prev));
+      setRequesting((prev) => ({ ...prev, [resource]: prev[resource] + 1 }));
+    }
+  }, [open, quickAddSignal, me.resources]);
 
   if (!open || !state.board) return null;
 

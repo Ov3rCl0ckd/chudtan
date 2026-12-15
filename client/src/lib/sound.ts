@@ -140,6 +140,14 @@ class SoundEngine {
     this.playTone(659.25, 0.15, 'triangle', 0.09, 0.09);  // E5
   }
 
+  /** Bright, unmistakable 16-bit alert chime when it's your 5s window to ROLL DICE */
+  public playYourRoll() {
+    this.playTone(523.25, 0.07, 'square', 0.065, 0);       // C5
+    this.playTone(659.25, 0.07, 'square', 0.065, 0.075);   // E5
+    this.playTone(783.99, 0.08, 'square', 0.07, 0.15);     // G5
+    this.playTone(1046.5, 0.18, 'triangle', 0.11, 0.23);   // C6 bell
+  }
+
   /** Crisp notification ping when another player proposes a trade */
   public playTradeOffer() {
     this.playTone(740, 0.07, 'triangle', 0.08, 0);        // F#5

@@ -349,6 +349,7 @@ export default function App() {
             socket.emit('update_settings', settings)
           }
           onChangeColor={(color: PlayerColor) => socket.emit('change_color', color)}
+          onChangeStyles={(styles) => socket.emit('change_styles', styles)}
           onAddBot={() => socket.emit('add_bot')}
           onRemovePlayer={(pid: string) => socket.emit('remove_player', pid)}
           onToggleReady={() => socket.emit('toggle_ready')}
@@ -404,6 +405,7 @@ export default function App() {
           onDeclineTrade={(tid) => socket.emit('decline_trade', tid)}
           onCancelTrade={(tid) => socket.emit('cancel_trade', tid)}
           onEndTurn={() => socket.emit('end_turn')}
+          onForfeit={(recipientId) => socket.emit('forfeit_game', { recipientId })}
           onConvertWildcard={(resource) => socket.emit('convert_wildcard', resource)}
           drawStrokes={drawStrokes}
           onDrawStroke={(stroke) => socket.emit('board_draw_stroke', stroke)}

@@ -22,6 +22,7 @@ import {
   Check,
   Dices,
   Eye,
+  Flag,
   Home,
   LogOut,
   MessageSquare,
@@ -80,6 +81,7 @@ interface GameViewProps {
   onDeclineTrade: (tradeId: string) => void;
   onCancelTrade: (tradeId: string) => void;
   onEndTurn: () => void;
+  onForfeit: (recipientId: string | null) => void;
   onConvertWildcard: (resource: ResourceType) => void;
   drawStrokes?: DrawStroke[];
   onDrawStroke?: (stroke: { id: string; color: string; points: Array<{ x: number; y: number }> }) => void;
@@ -201,6 +203,7 @@ export const GameView: React.FC<GameViewProps> = ({
   onDeclineTrade,
   onCancelTrade,
   onEndTurn,
+  onForfeit,
   onConvertWildcard,
   drawStrokes = [],
   onDrawStroke,
@@ -223,6 +226,13 @@ export const GameView: React.FC<GameViewProps> = ({
   const [wildcardPickerOpen, setWildcardPickerOpen] = useState(false);
   const [hoveredDevType, setHoveredDevType] = useState<DevCardType | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [forfeitModalOpen, setForfeitModalOpen] = useState(false);
+  const [forfeitRecipientId, setForfeitRecipientId] = useState<string>('split');
+  const [quickAddSignal, setQuickAddSignal] = useState<{
+    resource: ResourceType;
+    mode: 'give' | 'want';
+    seq: number;
+  } | null>(null);
   const [penMode, setPenMode] = useState(false);
   const [robbedAlert, setRobbedAlert] = useState<{ id: string; message: string; thiefName: string } | null>(null);
   const lastRobberyIdRef = useRef<string | null>(state.lastRobbery?.id || null);
@@ -271,14 +281,21 @@ export const GameView: React.FC<GameViewProps> = ({
 
   useEffect(() => {
     lastTickSecRef.current = null;
-    if (!state.turnDeadline || state.settings.turnTimerSeconds <= 0) {
+    if (!state.turnDeadline) {
       setTimerSecondsLeft(null);
       return;
     }
     const update = () => {
       const diff = Math.max(0, Math.ceil((state.turnDeadline! - Date.now()) / 1000));
       setTimerSecondsLeft(diff);
-      if (isMyTurn && diff > 0 && diff <= 10 && lastTickSecRef.current !== diff) {
+      // Play escalating 10s tension ramp on non-roll phases (roll phase has its own 5s chime)
+      if (
+        isMyTurn &&
+        state.phase !== 'roll' &&
+        diff > 0 &&
+        diff <= 10 &&
+        lastTickSecRef.current !== diff
+      ) {
         lastTickSecRef.current = diff;
         sound.playTimerTick(diff);
       }
@@ -286,7 +303,7 @@ export const GameView: React.FC<GameViewProps> = ({
     update();
     const id = setInterval(update, 250);
     return () => clearInterval(id);
-  }, [state.turnDeadline, state.settings.turnTimerSeconds, isMyTurn]);
+  }, [state.turnDeadline, state.phase, isMyTurn]);
 
   // 4. Longest Road & Largest Army Claim/Steal Animated Banner + Fanfare SFX
   useEffect(() => {
@@ -489,14 +506,18 @@ export const GameView: React.FC<GameViewProps> = ({
     }
   }, [state.logs]);
 
-  // 4. Turn-start chime when it becomes your turn
+  // 4. Turn-start & Roll-now sound cues
   const prevIsMyTurnRef = useRef(isMyTurn);
+  const lastRollCueTurnRef = useRef<number>(-1);
   useEffect(() => {
-    if (isMyTurn && !prevIsMyTurnRef.current && state.phase !== 'finished') {
+    if (isMyTurn && state.phase === 'roll' && lastRollCueTurnRef.current !== state.turnNumber) {
+      lastRollCueTurnRef.current = state.turnNumber;
+      sound.playYourRoll();
+    } else if (isMyTurn && !prevIsMyTurnRef.current && state.phase !== 'finished' && state.phase !== 'roll') {
       sound.playYourTurn();
     }
     prevIsMyTurnRef.current = isMyTurn;
-  }, [isMyTurn, state.phase]);
+  }, [isMyTurn, state.phase, state.turnNumber]);
 
   const handleVertexClick = (vertexId: string) => {
     if (state.phase === 'setup_forward' || state.phase === 'setup_reverse') {
@@ -683,6 +704,20 @@ export const GameView: React.FC<GameViewProps> = ({
               <Trophy className="w-4 h-4" />
               <span className="hidden xl:inline">Ranks</span>
             </button>
+            {!isSpectator && !me.forfeited && state.phase !== 'finished' && (
+              <button
+                onClick={() => {
+                  setForfeitRecipientId('split');
+                  setForfeitModalOpen(true);
+                }}
+                className="p-2 px-2.5 rounded-xl hover:bg-rose-950/90 backdrop-blur-md border text-rose-300 hover:text-rose-100 text-xs font-extrabold flex items-center gap-1.5 shadow-xl cursor-pointer"
+                style={{ backgroundColor: mapTheme.panelBg, borderColor: mapTheme.borderColor }}
+                title="Forfeit & Give Away All Your Resources"
+              >
+                <Flag className="w-4 h-4" />
+                <span className="hidden xl:inline">Forfeit</span>
+              </button>
+            )}
             <button
               onClick={() => {
                 if (state.phase === 'finished' || isSpectator) {
@@ -1120,20 +1155,16 @@ export const GameView: React.FC<GameViewProps> = ({
                       key={r}
                       onClick={() => {
                         if (state.phase !== 'main') return;
-                        const initOff = emptyResources();
-                        const initReq = emptyResources();
-                        if (count > 0) {
-                          initOff[r] = 1;
-                        } else {
-                          initReq[r] = 1;
+                        const mode: 'give' | 'want' = count > 0 ? 'give' : 'want';
+                        if (!tradeOpen) {
+                          setCounterDraft(null);
+                          setTradeOpen(true);
                         }
-                        setCounterDraft({
-                          offering: initOff,
-                          requesting: initReq,
-                          toPlayerId: '',
-                          toPlayerName: '',
-                        });
-                        setTradeOpen(true);
+                        setQuickAddSignal((prev) => ({
+                          resource: r,
+                          mode,
+                          seq: (prev?.seq || 0) + 1,
+                        }));
                       }}
                       className={`pixel-card relative w-[56px] h-[76px] ${theme.face} border-2 ${theme.ring} flex flex-col items-center transition-transform hover:-translate-y-1.5 ${
                         state.phase === 'main' ? 'cursor-pointer' : 'cursor-default'
@@ -1475,7 +1506,12 @@ export const GameView: React.FC<GameViewProps> = ({
                           BOT
                         </span>
                       )}
-                      {!p.isBot && !p.connected && (
+                      {p.forfeited && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-600/30 border border-rose-400/50 text-rose-200 font-bold">
+                          🏳️ FORFEIT
+                        </span>
+                      )}
+                      {!p.isBot && !p.connected && !p.forfeited && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/40 text-rose-300 font-bold">
                           OFFLINE
                         </span>
@@ -1631,6 +1667,7 @@ export const GameView: React.FC<GameViewProps> = ({
         isMyTurn={isMyTurn}
         initialOffering={counterDraft?.offering || null}
         initialRequesting={counterDraft?.requesting || null}
+        quickAddSignal={quickAddSignal}
         counterToPlayerId={counterDraft?.toPlayerId || null}
         counterToPlayerName={counterDraft?.toPlayerName || null}
         onBankTradeBundle={onBankTradeBundle}
@@ -1728,6 +1765,91 @@ export const GameView: React.FC<GameViewProps> = ({
               </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-200">{meta.desc}</p>
+          </div>
+        );
+      })()}
+
+      {/* Forfeit & Donate All Resources Modal */}
+      {forfeitModalOpen && !isSpectator && !me.forfeited && (() => {
+        const activeOpponents = state.players.filter((p) => p.id !== myPlayerId && !p.forfeited);
+        const totalHand = totalResources(me.resources) + (me.wildcards || 0);
+        return (
+          <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="pixel-panel w-full max-w-md bg-[#181c26] border-2 border-rose-500 p-5 text-[#f5efe6] space-y-4 shadow-2xl">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-rose-500/20 border-2 border-rose-400/70">
+                  <Flag className="w-5 h-5 text-rose-300" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-rose-100">Forfeit Match?</h3>
+                  <p className="text-xs text-stone-400">
+                    Give away all {totalHand} of your resource card(s) and surrender.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-amber-200">
+                  Who gets all your resources?
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForfeitRecipientId('split')}
+                  className={`w-full text-left px-3 py-2.5 border-2 text-xs font-bold flex items-center justify-between cursor-pointer ${
+                    forfeitRecipientId === 'split'
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+                      : 'bg-[#10141c] border-white/15 text-stone-300 hover:border-amber-500/50'
+                  }`}
+                >
+                  <span>⚖️ Split Evenly Among All Remaining Players</span>
+                  {forfeitRecipientId === 'split' && <Check className="w-4 h-4 text-amber-300" />}
+                </button>
+                <div className="grid grid-cols-1 gap-1.5 max-h-40 overflow-y-auto">
+                  {activeOpponents.map((opp) => {
+                    const selected = forfeitRecipientId === opp.id;
+                    return (
+                      <button
+                        key={opp.id}
+                        type="button"
+                        onClick={() => setForfeitRecipientId(opp.id)}
+                        className={`w-full text-left px-3 py-2 border-2 text-xs font-bold flex items-center justify-between cursor-pointer ${
+                          selected
+                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                            : 'bg-[#10141c] border-white/15 text-stone-200 hover:border-amber-500/50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="w-3 h-3 border border-white/70 shrink-0"
+                            style={{ backgroundColor: PLAYER_COLOR_HEX[opp.color].fill }}
+                          />
+                          Give all cards to {opp.name}
+                        </span>
+                        {selected && <Check className="w-4 h-4 text-emerald-300" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  onClick={() => setForfeitModalOpen(false)}
+                  className="pixel-btn py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setForfeitModalOpen(false);
+                    onForfeit(forfeitRecipientId === 'split' ? null : forfeitRecipientId);
+                  }}
+                  className="pixel-btn py-2.5 bg-rose-600 hover:bg-rose-500 border-2 border-rose-300 text-white font-black text-xs cursor-pointer"
+                >
+                  🏳️ Confirm Forfeit
+                </button>
+              </div>
+            </div>
           </div>
         );
       })()}
