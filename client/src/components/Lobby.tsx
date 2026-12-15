@@ -38,7 +38,7 @@ import { isRunningInDiscord } from '../lib/socket';
 import { MapPreviewSVG } from './MapPreviewSVG';
 import { ResourceIcon } from './ResourceIcon';
 
-const COUNTRY_MAPS = new Set<MapId>(['usa', 'japan', 'italy', 'uk']);
+const COUNTRY_MAPS = new Set<MapId>(['usa', 'canada', 'japan', 'italy', 'uk']);
 
 interface LobbyProps {
   identity: UserIdentity;
@@ -570,7 +570,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   <ResourceIcon type="ore" className="w-5 h-5" />
                 </div>
                 <span className="text-sm text-amber-200/80 font-semibold">
-                  10 Maps (Incl. USA, Japan, Italy, UK) • Up to 8 Players • Live Spectating
+                  11 Maps (Incl. USA, Canada, Japan, Italy, UK) • Up to 8 Players • Live Spectating
                 </span>
               </div>
             </div>
@@ -733,7 +733,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5" />
-                  Countries (4)
+                  Countries (5)
                 </button>
                 <button
                   onClick={() => setMapFilter('islands')}

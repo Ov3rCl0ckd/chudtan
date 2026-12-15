@@ -125,6 +125,20 @@ export const MAP_THEMES: Record<MapId, MapTheme> = {
     turnBannerBg: 'linear-gradient(90deg, #16a34a 0%, #ca8a04 100%)',
     turnBannerText: '#ffffff',
   },
+  canada: {
+    flag: '🇨🇦',
+    subtitle: 'Maple & Frost',
+    oceanBg: 'radial-gradient(circle at 50% 45%, #38a3cc 0%, #1d6f96 50%, #134b6b 88%, #0d354d 100%)',
+    waveStroke: 'rgba(255, 255, 255, 0.2)',
+    shellBg: '#161318',
+    panelBg: 'rgba(26, 20, 25, 0.95)',
+    sidebarBg: '#19141a',
+    cardBg: '#261e26',
+    borderColor: '#ef4444',
+    accentHex: '#fca5a5',
+    turnBannerBg: 'linear-gradient(90deg, #dc2626 0%, #ef4444 65%, #f8fafc 100%)',
+    turnBannerText: '#ffffff',
+  },
 };
 
 export function getMapTheme(mapId: MapId): MapTheme {

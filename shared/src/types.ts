@@ -39,7 +39,17 @@ export type MapId =
   | 'usa'
   | 'japan'
   | 'italy'
-  | 'uk';
+  | 'uk'
+  | 'canada';
+
+export interface DrawStroke {
+  id: string;
+  playerId: string;
+  playerName: string;
+  color: string;
+  points: Array<{ x: number; y: number }>;
+  createdAt: number;
+}
 
 export interface MapDefinition {
   id: MapId;
@@ -248,6 +258,14 @@ export interface GameState {
   activeTrades: TradeOffer[];
   logs: LogEntry[];
   winnerId: string | null;
+  lastRobbery?: {
+    id: string;
+    thiefId: string;
+    thiefName: string;
+    victimId: string;
+    victimName: string;
+    message: string;
+  };
   spectatorCount: number;
   turnStartedAt: number;
   turnDeadline?: number; // UTC ms when current turn/phase auto-skips (if turnTimerSeconds > 0)

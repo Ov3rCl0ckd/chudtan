@@ -605,6 +605,10 @@ function formatRobberyMessage(mapId: GameState['settings']['mapId'], thief: stri
       `🔪 Get cheffed mate! ${thief} ran ${victim}'s pockets!`,
       `🔪 Bruv! ${thief} taxed ${victim} on ends!`,
     ],
+    canada: [
+      `🍁 Sorry eh! ${thief} cross-checked ${victim} and took a card!`,
+      `🍁 Oh yeah bud! ${thief} stole ${victim}'s Timbits!`,
+    ],
     usa: [
       `🤠 Hit the road dude, this is private property! ${thief} robbed ${victim}!`,
     ],
@@ -653,12 +657,16 @@ export function stealFromPlayer(
     const stolen = pool[Math.floor(Math.random() * pool.length)];
     victim.resources[stolen] -= 1;
     current.resources[stolen] += 1;
-    addLog(
-      state,
-      formatRobberyMessage(state.settings.mapId, current.name, victim.name),
-      'robber',
-      current
-    );
+    const msg = formatRobberyMessage(state.settings.mapId, current.name, victim.name);
+    state.lastRobbery = {
+      id: `rob_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      thiefId: current.id,
+      thiefName: current.name,
+      victimId: victim.id,
+      victimName: victim.name,
+      message: msg,
+    };
+    addLog(state, msg, 'robber', current);
   }
 
   state.stealCandidates = [];

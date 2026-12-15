@@ -112,6 +112,17 @@ export const MAP_DEFINITIONS: Record<MapId, MapDefinition> = {
     badge: 'Country • 28 Hexes',
     hexCount: 28,
   },
+  canada: {
+    id: 'canada',
+    name: 'Canada',
+    description: 'Coast-to-coast 30-hex Canadian wilderness: Rockies, Prairies, Hudson Bay & Maple forests.',
+    recommendedPlayers: '3–5 Players',
+    minPlayers: 2,
+    maxPlayers: 6,
+    defaultVpToWin: 10,
+    badge: 'Country • 30 Hexes',
+    hexCount: 30,
+  },
 };
 
 export const MAP_LIST: MapDefinition[] = Object.values(MAP_DEFINITIONS);
@@ -583,6 +594,30 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
               'F G P ~ H W P F',
               '. P H ~ . W W G',
               '. . . . F P H .',
+            ]
+      );
+      const specs = assignNumberTokens(typed);
+      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
+    }
+
+    case 'canada': {
+      // Wide northern frontier: BC Rockies, Prairies, Hudson Bay (~), Ontario/Quebec Maple Forests, Maritimes!
+      const typed = parseAsciiMap(
+        large
+          ? [
+              '. M F P ~ ~ M F . .',
+              'F M W P ~ ~ F M F .',
+              'F M W W P ~ F H F F',
+              'G M H W W P F F P F',
+              '. F M H W W F P H .',
+              '. . . . W F H . . .',
+            ]
+          : [
+              '. M F ~ ~ M F .',
+              'F M W P ~ F M F',
+              'G M W W P F H F',
+              '. F H W P F P .',
+              '. . . W F H . .',
             ]
       );
       const specs = assignNumberTokens(typed);
