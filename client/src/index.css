@@ -121,8 +121,27 @@
 
 @keyframes cardHop {
   0%   { transform: translateY(0) scale(1); }
-  35%  { transform: translateY(-10px) scale(1.08); }
+  30%  { transform: translateY(-18px) scale(1.16); }
+  65%  { transform: translateY(-6px) scale(1.06); }
   100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes robbedVignette {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  35%  { opacity: 0.45; }
+  55%  { opacity: 0.9; }
+  85%  { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+
+@keyframes screenShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-8px, 4px); }
+  30% { transform: translate(8px, -4px); }
+  45% { transform: translate(-6px, -3px); }
+  60% { transform: translate(6px, 3px); }
+  75% { transform: translate(-3px, 2px); }
 }
 
 @keyframes cardShake {
@@ -177,7 +196,15 @@
 }
 
 .anim-card-hop {
-  animation: cardHop 420ms ease-out;
+  animation: cardHop 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-robbed-vignette {
+  animation: robbedVignette 4.5s ease-out forwards;
+}
+
+.anim-screen-shake {
+  animation: screenShake 420ms ease-in-out;
 }
 
 .anim-card-shake {

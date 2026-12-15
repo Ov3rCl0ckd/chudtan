@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   DevCardType,
+  DrawStroke,
   GameState,
   MapId,
   MatchRecord,
@@ -39,6 +40,7 @@ export default function App() {
   const [identity, setIdentity] = useState<UserIdentity>(() => getLocalIdentity());
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [publicRooms, setPublicRooms] = useState<RoomSummary[]>([]);
+  const [drawStrokes, setDrawStrokes] = useState<DrawStroke[]>([]);
   const [reconnectCode, setReconnectCode] = useState<string | null>(() =>
     typeof window !== 'undefined' ? localStorage.getItem(RECONNECT_ROOM_KEY) : null
   );
@@ -174,6 +176,17 @@ export default function App() {
       setMatchRecord(record);
     });
 
+    socket.on('board_draw_stroke', (stroke: DrawStroke) => {
+      setDrawStrokes((cur) => [...cur.slice(-30), stroke]);
+      setTimeout(() => {
+        setDrawStrokes((cur) => cur.filter((s) => s.id !== stroke.id));
+      }, 10000);
+    });
+
+    socket.on('clear_drawings', () => {
+      setDrawStrokes([]);
+    });
+
     socket.on('error_message', (msg: string) => {
       if (
         msg.includes('not found') ||
@@ -196,6 +209,8 @@ export default function App() {
       socket.off('rooms_list');
       socket.off('game_state');
       socket.off('match_recorded');
+      socket.off('board_draw_stroke');
+      socket.off('clear_drawings');
       socket.off('error_message');
     };
   }, []);
@@ -390,6 +405,9 @@ export default function App() {
           onCancelTrade={(tid) => socket.emit('cancel_trade', tid)}
           onEndTurn={() => socket.emit('end_turn')}
           onConvertWildcard={(resource) => socket.emit('convert_wildcard', resource)}
+          drawStrokes={drawStrokes}
+          onDrawStroke={(stroke) => socket.emit('board_draw_stroke', stroke)}
+          onClearDrawings={() => socket.emit('clear_drawings')}
           onSendChat={(text) => socket.emit('send_chat', text)}
           onRematch={() => socket.emit('rematch')}
           onLeave={handleLeaveRoom}

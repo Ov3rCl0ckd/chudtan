@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DrawStroke,
   GameState,
   HEX_SIZE,
   PLAYER_COLOR_HEX,
@@ -21,6 +22,12 @@ interface BoardSVGProps {
   state: GameState;
   myPlayerId: string;
   buildMode: BuildMode;
+  drawStrokes?: DrawStroke[];
+  penMode?: boolean;
+  penColor?: string;
+  onTogglePen?: () => void;
+  onDrawStroke?: (stroke: { id: string; color: string; points: Array<{ x: number; y: number }> }) => void;
+  onClearDrawings?: () => void;
   onVertexClick: (vertexId: string) => void;
   onEdgeClick: (edgeId: string) => void;
   onHexClick: (hexId: string) => void;
@@ -408,6 +415,33 @@ function renderThemedRobber(mapId: string) {
         </g>
       );
 
+    case 'canada':
+      // Canadian Lumberjack Mountie: red flannel jacket, brown Mountie hat, gold buckle & pixel hockey stick!
+      return (
+        <g>
+          <rect x="-12" y="15" width="24" height="5" fill="#000000" opacity={0.5} />
+          {/* Red flannel Mountie tunic + plaid stripes + belt */}
+          <rect x="-10" y="-2" width="20" height="16" fill="#dc2626" />
+          <rect x="-10" y="1" width="20" height="2" fill="#7f1d1d" />
+          <rect x="-5" y="-2" width="2" height="14" fill="#7f1d1d" />
+          <rect x="3" y="-2" width="2" height="14" fill="#7f1d1d" />
+          <rect x="-10" y="6" width="20" height="2.5" fill="#1c1917" />
+          <rect x="-2" y="6" width="4" height="2.5" fill="#fbbf24" />
+          {/* Face + bushy beard */}
+          <rect x="-6" y="-12" width="12" height="10" fill="#fde68a" />
+          <rect x="-6" y="-6" width="12" height="4" fill="#78350f" />
+          <rect x="-3.5" y="-10" width="2.5" height="2" fill="#09090b" />
+          <rect x="1" y="-10" width="2.5" height="2" fill="#09090b" />
+          {/* Mountie wide brim hat */}
+          <rect x="-13" y="-14" width="26" height="3" fill="#78350f" />
+          <rect x="-7" y="-20" width="14" height="7" fill="#92400e" />
+          <rect x="-7" y="-15" width="14" height="2" fill="#dc2626" />
+          {/* Pixel Hockey Stick */}
+          <rect x="10" y="-10" width="2.5" height="24" fill="#d97706" />
+          <rect x="10" y="12" width="9" height="3" fill="#1c1917" />
+        </g>
+      );
+
     default:
       // Classic Medieval Hooded Bandit
       return (
@@ -428,6 +462,12 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
   state,
   myPlayerId,
   buildMode,
+  drawStrokes = [],
+  penMode = false,
+  penColor = '#fde047',
+  onTogglePen,
+  onDrawStroke,
+  onClearDrawings,
   onVertexClick,
   onEdgeClick,
   onHexClick,
@@ -441,6 +481,9 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
   const [hoveredBuildingVertexId, setHoveredBuildingVertexId] = useState<string | null>(null);
   const [hoveredRoadEdgeId, setHoveredRoadEdgeId] = useState<string | null>(null);
   const [rollBurst, setRollBurst] = useState<{ id: number; sum: number } | null>(null);
+  const [activeStroke, setActiveStroke] = useState<Array<{ x: number; y: number }> | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const boardGroupRef = useRef<SVGGElement | null>(null);
   const prevRollsRef = useRef(state.totalRolls || 0);
   const dragging = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
@@ -544,18 +587,47 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
 
   if (!board) return null;
 
+  const toBoardPoint = (clientX: number, clientY: number): { x: number; y: number } | null => {
+    const svg = svgRef.current;
+    const grp = boardGroupRef.current;
+    if (!svg || !grp) return null;
+    const ctm = grp.getScreenCTM();
+    if (!ctm) return null;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const local = pt.matrixTransform(ctm.inverse());
+    return { x: local.x, y: local.y };
+  };
+
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     setZoom((z) => Math.min(2.8, Math.max(0.7, z - e.deltaY * 0.0012)));
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    if (penMode) {
+      if ((e.target as HTMLElement).closest('button')) return;
+      const pt = toBoardPoint(e.clientX, e.clientY);
+      if (pt) setActiveStroke([pt]);
+      return;
+    }
     if ((e.target as HTMLElement).dataset?.interactive === 'true') return;
     dragging.current = true;
     lastPos.current = { x: e.clientX, y: e.clientY };
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    if (penMode && activeStroke) {
+      const pt = toBoardPoint(e.clientX, e.clientY);
+      if (pt) {
+        const last = activeStroke[activeStroke.length - 1];
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 4) {
+          setActiveStroke((cur) => (cur && cur.length < 180 ? [...cur, pt] : cur));
+        }
+      }
+      return;
+    }
     if (!dragging.current) return;
     const dx = e.clientX - lastPos.current.x;
     const dy = e.clientY - lastPos.current.y;
@@ -564,6 +636,16 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
   };
 
   const handleMouseUp = () => {
+    if (penMode && activeStroke) {
+      if (activeStroke.length >= 2 && onDrawStroke) {
+        onDrawStroke({
+          id: `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          color: penColor,
+          points: activeStroke,
+        });
+      }
+      setActiveStroke(null);
+    }
     dragging.current = false;
   };
 
@@ -581,7 +663,7 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
-      {/* Pixel Zoom Controls */}
+      {/* Pixel Zoom + Pointer Pen Controls */}
       <div
         className="pixel-panel-sm absolute top-3 left-3 z-20 flex items-center gap-1 border-2 p-1"
         style={{ backgroundColor: theme.panelBg, borderColor: theme.borderColor }}
@@ -598,7 +680,7 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
             setZoom(defaultZoom);
             setPan({ x: 0, y: 0 });
           }}
-          className="px-2 h-7 text-[11px] font-bold hover:bg-white/10 cursor-pointer"
+          className="px-2 h-7 text-xs font-bold hover:bg-white/10 cursor-pointer"
           style={{ color: theme.accentHex }}
           title="Reset View"
         >
@@ -611,10 +693,36 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
         >
           −
         </button>
+        {onTogglePen && (
+          <>
+            <div className="w-[2px] h-5 bg-white/15 mx-0.5" />
+            <button
+              onClick={onTogglePen}
+              className={`px-2 h-7 text-xs font-bold border cursor-pointer flex items-center gap-1 ${
+                penMode
+                  ? 'bg-amber-400 border-amber-200 text-[#111318]'
+                  : 'bg-transparent border-transparent text-amber-100 hover:bg-white/10'
+              }`}
+              title="Toggle Pointer Pen to draw on the board for everyone!"
+            >
+              ✏️ {penMode ? 'Drawing' : 'Pen'}
+            </button>
+            {drawStrokes.length > 0 && onClearDrawings && (
+              <button
+                onClick={onClearDrawings}
+                className="px-2 h-7 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                title="Clear all drawings on the board"
+              >
+                Clear
+              </button>
+            )}
+          </>
+        )}
       </div>
 
       <svg
-        className="w-full h-full cursor-grab active:cursor-grabbing"
+        ref={svgRef}
+        className={`w-full h-full ${penMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}`}
         viewBox={`${bounds.minX} ${bounds.minY} ${bounds.width} ${bounds.height}`}
         preserveAspectRatio="xMidYMid meet"
       >
@@ -675,7 +783,7 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
           fill="url(#pixelOcean)"
         />
 
-        <g transform={`translate(${pan.x / zoom}, ${pan.y / zoom}) scale(${zoom})`}>
+        <g ref={boardGroupRef} transform={`translate(${pan.x / zoom}, ${pan.y / zoom}) scale(${zoom})`}>
           {/* 0. Stepped 16-bit Reef, Surf Foam & Sand Shoreline */}
           <g shapeRendering="crispEdges">
             {landHexes.map((hex) => {
@@ -1240,47 +1348,112 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                 return (
                   <g
                     key={`fly_${rollBurst.id}_${h.id}`}
-                    transform={`translate(${hx}, ${hy - 14})`}
+                    transform={`translate(${hx}, ${hy - 18})`}
                     style={{ pointerEvents: 'none' }}
                   >
                     <g className="anim-hex-resource-fly" filter="url(#pixelShadow)" shapeRendering="crispEdges">
-                      <rect x="-17" y="-21" width="34" height="42" fill="#0c0a09" />
+                      {/* Bright golden outer glow */}
+                      <rect x="-23" y="-28" width="46" height="56" fill="#fde047" opacity={0.9} />
+                      <rect x="-21" y="-26" width="42" height="52" fill="#0c0a09" />
                       <rect
-                        x="-15"
-                        y="-19"
-                        width="30"
-                        height="38"
+                        x="-19"
+                        y="-24"
+                        width="38"
+                        height="48"
                         fill={card.bg}
                         stroke={card.border}
-                        strokeWidth="2.5"
+                        strokeWidth="3"
                       />
                       {card.png ? (
                         <image
                           href={card.png}
-                          x="-12"
-                          y="-12"
-                          width="24"
-                          height="24"
+                          x="-15"
+                          y="-16"
+                          width="30"
+                          height="30"
                           style={{ imageRendering: 'pixelated' }}
                         />
                       ) : (
                         <text
                           x="0"
-                          y="1"
+                          y="-1"
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#b45309"
-                          fontSize="20"
+                          fontSize="24"
                           fontWeight="700"
                           fontFamily="'Chakra Petch', sans-serif"
                         >
                           ?
                         </text>
                       )}
+                      {/* Crisp +1 banner at bottom of flying card */}
+                      <rect x="-15" y="13" width="30" height="11" fill={card.border} />
+                      <text
+                        x="0"
+                        y="18.5"
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill="#ffffff"
+                        fontSize="10"
+                        fontWeight="700"
+                        fontFamily="'Chakra Petch', sans-serif"
+                      >
+                        +RES
+                      </text>
                     </g>
                   </g>
                 );
               })}
+
+          {/* 7. Live Multiplayer Pointer Pen Drawings */}
+          <g style={{ pointerEvents: 'none' }}>
+            {drawStrokes.map((st) => {
+              const pts = st.points.map((p) => `${p.x},${p.y}`).join(' ');
+              return (
+                <g key={st.id}>
+                  <polyline
+                    points={pts}
+                    fill="none"
+                    stroke="#09090b"
+                    strokeWidth={8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    opacity={0.75}
+                  />
+                  <polyline
+                    points={pts}
+                    fill="none"
+                    stroke={st.color}
+                    strokeWidth={4.5}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              );
+            })}
+            {activeStroke && activeStroke.length >= 2 && (
+              <g>
+                <polyline
+                  points={activeStroke.map((p) => `${p.x},${p.y}`).join(' ')}
+                  fill="none"
+                  stroke="#09090b"
+                  strokeWidth={8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={0.75}
+                />
+                <polyline
+                  points={activeStroke.map((p) => `${p.x},${p.y}`).join(' ')}
+                  fill="none"
+                  stroke={penColor}
+                  strokeWidth={4.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+            )}
+          </g>
         </g>
       </svg>
     </div>

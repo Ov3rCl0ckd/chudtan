@@ -777,6 +777,36 @@ export class RoomManager {
       runAction((r, pid) => convertWildcard(r.state, pid, resource))
     );
 
+    // Live multiplayer pointer pen drawing on the board
+    socket.on(
+      'board_draw_stroke',
+      (stroke: { id: string; color: string; points: Array<{ x: number; y: number }> }) => {
+        const room = getRoom();
+        if (!room || !currentPlayerId || !Array.isArray(stroke?.points) || stroke.points.length < 2) {
+          return;
+        }
+        const player = room.state.players.find((p) => p.id === currentPlayerId);
+        const spec = room.spectators.get(socket.id);
+        const cleanPoints = stroke.points
+          .slice(0, 200)
+          .map((pt) => ({ x: Math.round(pt.x * 10) / 10, y: Math.round(pt.y * 10) / 10 }));
+        this.io.to(room.state.roomCode).emit('board_draw_stroke', {
+          id: stroke.id || `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          playerId: currentPlayerId,
+          playerName: player?.name || spec?.name || 'Player',
+          color: stroke.color || '#fde047',
+          points: cleanPoints,
+          createdAt: Date.now(),
+        });
+      }
+    );
+
+    socket.on('clear_drawings', () => {
+      const room = getRoom();
+      if (!room || !currentPlayerId) return;
+      this.io.to(room.state.roomCode).emit('clear_drawings');
+    });
+
     socket.on('send_chat', (text: string) => {
       const room = getRoom();
       if (!room || !currentPlayerId) return;
