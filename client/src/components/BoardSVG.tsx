@@ -23,6 +23,8 @@ interface BoardSVGProps {
   state: GameState;
   myPlayerId: string;
   buildMode: BuildMode;
+  optimisticBuilding?: { vertexId: string; type: 'settlement' | 'city'; playerId: string } | null;
+  optimisticRoad?: { edgeId: string; playerId: string } | null;
   drawStrokes?: DrawStroke[];
   penMode?: boolean;
   penColor?: string;
@@ -463,6 +465,8 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
   state,
   myPlayerId,
   buildMode,
+  optimisticBuilding = null,
+  optimisticRoad = null,
   drawStrokes = [],
   penMode = false,
   penColor = '#fde047',
@@ -1017,9 +1021,18 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
 
           {/* 3. Edges (3-Pass Seamless Roads so corners connect 100% cleanly + Valid Targets) */}
           {(() => {
-            const ownedEdges = Object.values(board.edges).filter((e) => e.roadPlayerId);
+            const ownedEdges = Object.values(board.edges)
+              .map((e) =>
+                !e.roadPlayerId && optimisticRoad?.edgeId === e.id
+                  ? { ...e, roadPlayerId: optimisticRoad.playerId }
+                  : e
+              )
+              .filter((e) => e.roadPlayerId);
             const targetEdges = Object.values(board.edges).filter(
-              (e) => !e.roadPlayerId && validEdges.has(e.id)
+              (e) =>
+                !e.roadPlayerId &&
+                optimisticRoad?.edgeId !== e.id &&
+                validEdges.has(e.id)
             );
             return (
               <g>
@@ -1137,8 +1150,11 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
 
           {/* 4. Vertices (16-Bit Pixel Houses, Pixel Castles & Targets) */}
           {Object.values(board.vertices).map((vertex) => {
-            const isValid = validVertices.has(vertex.id);
-            const building = vertex.building;
+            const isOptimisticHere = optimisticBuilding?.vertexId === vertex.id;
+            const building = isOptimisticHere
+              ? { playerId: optimisticBuilding.playerId, type: optimisticBuilding.type }
+              : vertex.building;
+            const isValid = !isOptimisticHere && validVertices.has(vertex.id);
             const owner = building ? playerMap.get(building.playerId) : null;
             if (!owner && !isValid) return null;
 

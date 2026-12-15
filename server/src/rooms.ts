@@ -152,7 +152,7 @@ export class RoomManager {
     return PLAYER_COLORS.find((c) => !used.has(c)) || 'red';
   }
 
-  private broadcastState(room: RoomContainer) {
+  private broadcastState(room: RoomContainer, priorityPlayerId?: string) {
     room.state.spectatorCount = room.spectators.size;
     // Check if game just finished and hasn't been recorded yet
     if (room.state.phase === 'finished' && !room.recorded) {
@@ -167,7 +167,19 @@ export class RoomManager {
     // Update turn deadline BEFORE broadcasting so every client gets the exact countdown
     this.scheduleTurnTimerIfNeeded(room);
 
+    // Send to the acting player FIRST so their own build/action updates with zero queue lag!
+    if (priorityPlayerId) {
+      for (const [socketId, playerId] of room.socketToPlayer.entries()) {
+        if (playerId !== priorityPlayerId) continue;
+        const sock = this.io.sockets.sockets.get(socketId);
+        if (sock) {
+          sock.emit('game_state', sanitizeStateForPlayer(room.state, playerId));
+        }
+      }
+    }
+
     for (const [socketId, playerId] of room.socketToPlayer.entries()) {
+      if (priorityPlayerId && playerId === priorityPlayerId) continue;
       const sock = this.io.sockets.sockets.get(socketId);
       if (sock) {
         sock.emit('game_state', sanitizeStateForPlayer(room.state, playerId));
@@ -182,6 +194,34 @@ export class RoomManager {
     }
 
     this.scheduleBotTurnIfNeeded(room);
+  }
+
+  /** Adds extra time (e.g. +15s on a trade) to the active turn timer and reschedules timeout cleanly */
+  private extendTurnTimer(room: RoomContainer, extraSeconds = 15) {
+    if (
+      room.state.phase !== 'main' ||
+      !room.state.turnDeadline ||
+      room.state.settings.turnTimerSeconds <= 0
+    ) {
+      return;
+    }
+    const now = Date.now();
+    const nextDeadline = Math.max(now, room.state.turnDeadline) + extraSeconds * 1000;
+    room.state.turnDeadline = nextDeadline;
+    if (room.turnTimer) {
+      clearTimeout(room.turnTimer);
+      room.turnTimer = undefined;
+    }
+    const remainingMs = Math.max(1000, nextDeadline - now);
+    room.turnTimer = setTimeout(() => {
+      if (!this.rooms.has(room.state.roomCode)) return;
+      room.turnTimer = undefined;
+      room.turnTimerKey = undefined;
+      const acted = autoSkipTimeoutAction(room.state, room.balancedDiceDeck);
+      if (acted) {
+        this.broadcastState(room);
+      }
+    }, remainingMs);
   }
 
   private scheduleTurnTimerIfNeeded(room: RoomContainer) {
@@ -673,6 +713,7 @@ export class RoomManager {
         p.hasLargestArmy = false;
         p.victoryPoints = 0;
         p.secretVictoryPoints = 0;
+        p.forfeited = false;
       }
       room.state.phase = 'lobby';
       room.state.board = null;
@@ -688,14 +729,25 @@ export class RoomManager {
     });
 
     // --- GAMEPLAY ACTIONS ---
-    const runAction = (fn: (room: RoomContainer, pid: string) => { ok: boolean; error?: string }) => {
+    const runAction = (
+      fn: (room: RoomContainer, pid: string) => { ok: boolean; error?: string },
+      opts?: { extendTimerSeconds?: number; allowForfeited?: boolean }
+    ) => {
       const room = getRoom();
       if (!room || !currentPlayerId) return;
+      const actor = room.state.players.find((p) => p.id === currentPlayerId);
+      if (!opts?.allowForfeited && actor?.forfeited) {
+        sendError('You have forfeited this match and cannot play.');
+        return;
+      }
       const res = fn(room, currentPlayerId);
       if (!res.ok) {
         sendError(res.error || 'Action failed');
       } else {
-        this.broadcastState(room);
+        if (opts?.extendTimerSeconds) {
+          this.extendTurnTimer(room, opts.extendTimerSeconds);
+        }
+        this.broadcastState(room, currentPlayerId);
       }
     };
 
@@ -742,12 +794,16 @@ export class RoomManager {
       }) => runAction((r, pid) => playDevCard(r.state, pid, payload.cardType, payload))
     );
     socket.on('bank_trade', (payload: { give: ResourceType; receive: ResourceType }) =>
-      runAction((r, pid) => bankTrade(r.state, pid, payload.give, payload.receive))
+      runAction((r, pid) => bankTrade(r.state, pid, payload.give, payload.receive), {
+        extendTimerSeconds: 15,
+      })
     );
     socket.on(
       'bank_trade_bundle',
       (payload: { offering: ResourceMap; requesting: ResourceMap }) =>
-        runAction((r, pid) => bankTradeBundle(r.state, pid, payload.offering, payload.requesting))
+        runAction((r, pid) => bankTradeBundle(r.state, pid, payload.offering, payload.requesting), {
+          extendTimerSeconds: 15,
+        })
     );
     socket.on(
       'create_trade',
@@ -760,6 +816,11 @@ export class RoomManager {
       }) => {
         const room = getRoom();
         if (!room || !currentPlayerId) return;
+        const actor = room.state.players.find((p) => p.id === currentPlayerId);
+        if (actor?.forfeited) {
+          sendError('You have forfeited this match and cannot play.');
+          return;
+        }
         const res = createTradeOffer(
           room.state,
           currentPlayerId,
@@ -773,7 +834,8 @@ export class RoomManager {
           sendError(res.error || 'Trade failed');
           return;
         }
-        this.broadcastState(room);
+        this.extendTurnTimer(room, 15);
+        this.broadcastState(room, currentPlayerId);
 
         // Let AI bots evaluate concrete trade offers after a short natural delay (just like Colonist.io!)
         const createdOffer = room.state.activeTrades[room.state.activeTrades.length - 1];
@@ -800,10 +862,12 @@ export class RoomManager {
       }
     );
     socket.on('accept_trade', (tradeId: string) =>
-      runAction((r, pid) => acceptTradeOffer(r.state, pid, tradeId))
+      runAction((r, pid) => acceptTradeOffer(r.state, pid, tradeId), { extendTimerSeconds: 15 })
     );
     socket.on('confirm_trade', (payload: { tradeId: string; partnerId: string }) =>
-      runAction((r, pid) => confirmTradeOffer(r.state, pid, payload.tradeId, payload.partnerId))
+      runAction((r, pid) => confirmTradeOffer(r.state, pid, payload.tradeId, payload.partnerId), {
+        extendTimerSeconds: 15,
+      })
     );
     socket.on('decline_trade', (tradeId: string) =>
       runAction((r, pid) => declineTradeOffer(r.state, pid, tradeId))

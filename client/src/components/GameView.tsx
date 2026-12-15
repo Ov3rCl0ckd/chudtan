@@ -228,6 +228,15 @@ export const GameView: React.FC<GameViewProps> = ({
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [forfeitModalOpen, setForfeitModalOpen] = useState(false);
   const [forfeitRecipientId, setForfeitRecipientId] = useState<string>('split');
+  const [optimisticBuilding, setOptimisticBuilding] = useState<{
+    vertexId: string;
+    type: 'settlement' | 'city';
+    playerId: string;
+  } | null>(null);
+  const [optimisticRoad, setOptimisticRoad] = useState<{
+    edgeId: string;
+    playerId: string;
+  } | null>(null);
   const [quickAddSignal, setQuickAddSignal] = useState<{
     resource: ResourceType;
     mode: 'give' | 'want';
@@ -271,7 +280,9 @@ export const GameView: React.FC<GameViewProps> = ({
   const lastTickSecRef = useRef<number | null>(null);
 
   const mePlayer = state.players.find((p) => p.id === myPlayerId);
-  const isSpectator = !mePlayer;
+  const isForfeited = Boolean(mePlayer?.forfeited);
+  // Forfeited players are locked out of playing and become spectators for the rest of the match
+  const isSpectator = !mePlayer || isForfeited;
   const me = mePlayer || state.players[0];
   const currentPlayer = state.players[state.currentPlayerIndex];
   const isMyTurn = !isSpectator && currentPlayer?.id === myPlayerId;
@@ -519,22 +530,35 @@ export const GameView: React.FC<GameViewProps> = ({
     prevIsMyTurnRef.current = isMyTurn;
   }, [isMyTurn, state.phase, state.turnNumber]);
 
+  // Clear optimistic placements the instant authoritative board state arrives from server
+  useEffect(() => {
+    setOptimisticBuilding(null);
+    setOptimisticRoad(null);
+  }, [state.board, state.phase, state.turnNumber]);
+
   const handleVertexClick = (vertexId: string) => {
+    if (isSpectator) return;
     if (state.phase === 'setup_forward' || state.phase === 'setup_reverse') {
+      setOptimisticBuilding({ vertexId, type: 'settlement', playerId: myPlayerId });
       onPlaceSetupSettlement(vertexId);
     } else if (buildMode === 'settlement') {
+      setOptimisticBuilding({ vertexId, type: 'settlement', playerId: myPlayerId });
       onBuildSettlement(vertexId);
       setBuildMode('none');
     } else if (buildMode === 'city') {
+      setOptimisticBuilding({ vertexId, type: 'city', playerId: myPlayerId });
       onBuildCity(vertexId);
       setBuildMode('none');
     }
   };
 
   const handleEdgeClick = (edgeId: string) => {
+    if (isSpectator) return;
     if (state.phase === 'setup_forward' || state.phase === 'setup_reverse') {
+      setOptimisticRoad({ edgeId, playerId: myPlayerId });
       onPlaceSetupRoad(edgeId);
     } else if (state.phase === 'road_building' || buildMode === 'road') {
+      setOptimisticRoad({ edgeId, playerId: myPlayerId });
       onBuildRoad(edgeId);
       if (state.phase !== 'road_building') setBuildMode('none');
     }
@@ -616,12 +640,12 @@ export const GameView: React.FC<GameViewProps> = ({
               <span
                 className="ml-1 px-2 py-0.5 rounded-full text-xs font-black border"
                 style={{
-                  borderColor: mapTheme.borderColor,
-                  color: mapTheme.accentHex,
+                  borderColor: isForfeited ? '#fb7185' : mapTheme.borderColor,
+                  color: isForfeited ? '#fda4af' : mapTheme.accentHex,
                   backgroundColor: 'rgba(0,0,0,0.35)',
                 }}
               >
-                SPECTATING
+                {isForfeited ? '🏳️ FORFEITED' : 'SPECTATING'}
               </span>
             )}
           </div>
@@ -757,6 +781,8 @@ export const GameView: React.FC<GameViewProps> = ({
             state={state}
             myPlayerId={myPlayerId}
             buildMode={buildMode}
+            optimisticBuilding={optimisticBuilding}
+            optimisticRoad={optimisticRoad}
             drawStrokes={drawStrokes}
             penMode={penMode}
             penColor={PLAYER_COLOR_HEX[me.color]?.fill || '#fde047'}

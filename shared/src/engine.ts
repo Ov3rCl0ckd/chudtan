@@ -444,8 +444,10 @@ export function rollDice(
 
     for (const v of Object.values(state.board.vertices)) {
       if (!v.building || !v.hexIds.includes(hex.id)) continue;
-      const amount = v.building.type === 'city' ? 2 : 1;
       const pid = v.building.playerId;
+      const owner = getPlayer(state, pid);
+      if (!owner || owner.forfeited) continue;
+      const amount = v.building.type === 'city' ? 2 : 1;
 
       if (hex.terrain === 'gold') {
         goldPicks[pid] = (goldPicks[pid] || 0) + amount;
