@@ -160,9 +160,38 @@ class SoundEngine {
     }
   }
 
-  /** Soft wooden tick when turn timer is low (<= 10s) */
-  public playTimerTick() {
-    this.playTone(880, 0.04, 'triangle', 0.045, 0, 620);
+  /**
+   * Escalating 16-bit "hurry up!" tension ramp during the final 10 seconds of your turn.
+   * Pitch, tempo, and urgency build steadily from 10s down to 1s.
+   */
+  public playTimerTick(secondsLeft = 5) {
+    const clamped = Math.max(1, Math.min(10, secondsLeft));
+    // Urgency progresses 0.0 (at 10s) -> 1.0 (at 1s)
+    const urgency = (10 - clamped) / 9;
+    // Rising semitone scale so every second sounds noticeably tenser
+    const baseBass = 146.83 * Math.pow(2, urgency * 0.5); // D3 -> ~G3
+    const leadFreq = 440 * Math.pow(2, urgency * 0.75);   // A4 -> ~F#5
+    const vol = 0.045 + urgency * 0.055;
+
+    if (clamped >= 6) {
+      // 10s–6s: single tension heartbeat bass + crisp chiptune tick
+      this.playTone(baseBass, 0.14, 'triangle', vol * 1.4, 0, baseBass * 0.85);
+      this.playTone(leadFreq, 0.07, 'square', vol * 0.7, 0);
+    } else if (clamped >= 4) {
+      // 5s–4s: double-time pulse (2 beats per second)
+      this.playTone(baseBass, 0.12, 'triangle', vol * 1.5, 0);
+      this.playTone(leadFreq, 0.08, 'square', vol * 0.85, 0);
+      this.playTone(baseBass * 1.12, 0.1, 'triangle', vol * 1.3, 0.45);
+      this.playTone(leadFreq * 1.12, 0.08, 'square', vol * 0.85, 0.45);
+    } else {
+      // 3s–1s: rapid triple-beat urgent arcade countdown ramp
+      const offsets = [0, 0.3, 0.6];
+      offsets.forEach((d, idx) => {
+        const mult = 1 + idx * 0.12;
+        this.playTone(baseBass * mult, 0.1, 'sawtooth', vol * 0.9, d);
+        this.playTone(leadFreq * mult, 0.09, 'square', vol * 0.95, d);
+      });
+    }
   }
 
   /** Triumphant 16-bit victory fanfare */

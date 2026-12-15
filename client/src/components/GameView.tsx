@@ -223,7 +223,6 @@ export const GameView: React.FC<GameViewProps> = ({
   const [wildcardPickerOpen, setWildcardPickerOpen] = useState(false);
   const [hoveredDevType, setHoveredDevType] = useState<DevCardType | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
-  const [confirmEndTurnOpen, setConfirmEndTurnOpen] = useState(false);
   const [penMode, setPenMode] = useState(false);
   const [robbedAlert, setRobbedAlert] = useState<{ id: string; message: string; thiefName: string } | null>(null);
   const lastRobberyIdRef = useRef<string | null>(state.lastRobbery?.id || null);
@@ -271,6 +270,7 @@ export const GameView: React.FC<GameViewProps> = ({
   const [timerSecondsLeft, setTimerSecondsLeft] = useState<number | null>(null);
 
   useEffect(() => {
+    lastTickSecRef.current = null;
     if (!state.turnDeadline || state.settings.turnTimerSeconds <= 0) {
       setTimerSecondsLeft(null);
       return;
@@ -278,9 +278,9 @@ export const GameView: React.FC<GameViewProps> = ({
     const update = () => {
       const diff = Math.max(0, Math.ceil((state.turnDeadline! - Date.now()) / 1000));
       setTimerSecondsLeft(diff);
-      if (isMyTurn && diff > 0 && diff <= 5 && lastTickSecRef.current !== diff) {
+      if (isMyTurn && diff > 0 && diff <= 10 && lastTickSecRef.current !== diff) {
         lastTickSecRef.current = diff;
-        sound.playTimerTick();
+        sound.playTimerTick(diff);
       }
     };
     update();
@@ -346,32 +346,26 @@ export const GameView: React.FC<GameViewProps> = ({
     }
   }, [state.lastRobbery, myPlayerId, isSpectator]);
 
-  // 7. Keyboard Shortcuts: Space = Roll Dice / End Turn (with warning), M = Mute/Unmute
+  // 7. Keyboard Shortcuts: Space = Roll Dice / End Turn, M = Mute/Unmute
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'KeyM') {
         setMuted(sound.toggleMute());
-      } else if (confirmEndTurnOpen && e.code === 'Enter') {
-        e.preventDefault();
-        setConfirmEndTurnOpen(false);
-        onEndTurn();
-      } else if (confirmEndTurnOpen && e.code === 'Escape') {
-        setConfirmEndTurnOpen(false);
-      } else if (e.code === 'Space' && isMyTurn && !tradeOpen && !devModal && !wildcardPickerOpen && !confirmEndTurnOpen) {
+      } else if (e.code === 'Space' && isMyTurn && !tradeOpen && !devModal && !wildcardPickerOpen) {
         if (state.phase === 'roll') {
           e.preventDefault();
           onRollDice();
         } else if (state.phase === 'main') {
           e.preventDefault();
-          setConfirmEndTurnOpen(true);
+          onEndTurn();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMyTurn, state.phase, tradeOpen, devModal, wildcardPickerOpen, confirmEndTurnOpen, onRollDice, onEndTurn]);
+  }, [isMyTurn, state.phase, tradeOpen, devModal, wildcardPickerOpen, onRollDice, onEndTurn]);
 
   useEffect(() => {
     setBuildMode('none');
@@ -1412,7 +1406,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       </button>
 
                       <button
-                        onClick={() => setConfirmEndTurnOpen(true)}
+                        onClick={onEndTurn}
                         className="pixel-btn px-3.5 py-3.5 bg-emerald-500 border-2 border-emerald-200 text-stone-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <SkipForward className="w-4 h-4" />
@@ -1734,60 +1728,6 @@ export const GameView: React.FC<GameViewProps> = ({
               </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-200">{meta.desc}</p>
-          </div>
-        );
-      })()}
-
-      {/* Warning Before Ending Turn */}
-      {confirmEndTurnOpen && isMyTurn && state.phase === 'main' && (() => {
-        const available: string[] = [];
-        if (canAffordRoad) available.push('Road');
-        if (canAffordSettlement) available.push('Settlement');
-        if (canAffordCity) available.push('City');
-        if (canAffordDev) available.push('Dev Card');
-        if ((me.wildcards || 0) > 0) available.push('ANY (?) Card');
-        const hasPlayableDev =
-          !state.playedDevCardThisTurn &&
-          unplayedDevCards.some(
-            (c) => c.type !== 'victory_point' && c.boughtTurn < state.turnNumber
-          );
-        if (hasPlayableDev) available.push('Playable Dev Card');
-
-        return (
-          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="pixel-panel w-full max-w-sm bg-[#181c26] border-2 border-amber-400 p-5 text-[#f8fafc] space-y-4 shadow-2xl">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-500/20 border-2 border-amber-400/70">
-                  <SkipForward className="w-5 h-5 text-amber-300" />
-                </div>
-                <div>
-                  <h3 className="font-black text-base text-amber-50">End Your Turn?</h3>
-                  <p className="text-xs text-slate-400">Double-check before passing the dice.</p>
-                </div>
-              </div>
-              {available.length > 0 && (
-                <div className="text-xs text-amber-200 bg-amber-500/15 border-2 border-amber-400/50 p-3 font-semibold">
-                  ⚠️ You can still use/build: <b className="text-white">{available.join(', ')}</b>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  onClick={() => setConfirmEndTurnOpen(false)}
-                  className="pixel-btn py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
-                >
-                  Keep Playing
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmEndTurnOpen(false);
-                    onEndTurn();
-                  }}
-                  className="pixel-btn py-2.5 bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-200 text-stone-950 font-black text-xs cursor-pointer"
-                >
-                  Yes, End Turn
-                </button>
-              </div>
-            </div>
           </div>
         );
       })()}
