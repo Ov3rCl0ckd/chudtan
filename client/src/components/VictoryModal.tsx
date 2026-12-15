@@ -1,5 +1,5 @@
 import React from 'react';
-import { GameState, MatchRecord, PLAYER_COLOR_HEX } from '@catan/shared';
+import { GameState, MatchRecord, PLAYER_COLOR_HEX, TEAMS } from '@catan/shared';
 import { Trophy, RotateCcw, LogOut } from 'lucide-react';
 
 interface VictoryModalProps {
@@ -20,6 +20,12 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   if (state.phase !== 'finished' || !state.winnerId) return null;
 
   const winner = state.players.find((p) => p.id === state.winnerId);
+  const winningTeamMeta = state.winnerTeam
+    ? TEAMS.find((t) => t.id === state.winnerTeam) || null
+    : null;
+  const winningTeamMembers = state.winnerTeam
+    ? state.players.filter((p) => !p.forfeited && p.team === state.winnerTeam)
+    : [];
   const sorted = [...state.players].sort(
     (a, b) => b.victoryPoints + b.secretVictoryPoints - (a.victoryPoints + a.secretVictoryPoints)
   );
@@ -31,10 +37,14 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           <Trophy className="w-9 h-9 text-amber-400" />
         </div>
         <h2 className="text-2xl font-extrabold text-white">
-          {winner?.name} Wins!
+          {winningTeamMeta
+            ? `${winningTeamMeta.name} Wins!`
+            : `${winner?.name} Wins!`}
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Conquered the island in {state.turnNumber} turns
+          {winningTeamMeta
+            ? `${winningTeamMembers.map((m) => m.name).join(' & ')} conquered the island together in ${state.turnNumber} turns`
+            : `Conquered the island in ${state.turnNumber} turns`}
         </p>
 
         <div className="mt-5 space-y-2 text-left">

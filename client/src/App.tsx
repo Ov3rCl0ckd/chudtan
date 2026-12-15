@@ -350,6 +350,7 @@ export default function App() {
           }
           onChangeColor={(color: PlayerColor) => socket.emit('change_color', color)}
           onChangeStyles={(styles) => socket.emit('change_styles', styles)}
+          onChangeTeam={(playerId, team) => socket.emit('change_team', { playerId, team })}
           onAddBot={() => socket.emit('add_bot')}
           onRemovePlayer={(pid: string) => socket.emit('remove_player', pid)}
           onToggleReady={() => socket.emit('toggle_ready')}
@@ -378,6 +379,7 @@ export default function App() {
           onMoveRobber={(hid) => socket.emit('move_robber', hid)}
           onSteal={(tid) => socket.emit('steal_from', tid)}
           onBuildRoad={(eid) => socket.emit('build_road', eid)}
+          onBuildBoat={(eid) => socket.emit('build_boat', eid)}
           onBuildSettlement={(vid) => socket.emit('build_settlement', vid)}
           onBuildCity={(vid) => socket.emit('build_city', vid)}
           onBuyDevCard={() => socket.emit('buy_dev_card')}
@@ -406,6 +408,9 @@ export default function App() {
           onCancelTrade={(tid) => socket.emit('cancel_trade', tid)}
           onEndTurn={() => socket.emit('end_turn')}
           onForfeit={(recipientId) => socket.emit('forfeit_game', { recipientId })}
+          onShareTeamResources={(toPlayerId, cards) =>
+            socket.emit('share_team_resources', { toPlayerId, cards })
+          }
           onConvertWildcard={(resource) => socket.emit('convert_wildcard', resource)}
           drawStrokes={drawStrokes}
           onDrawStroke={(stroke) => socket.emit('board_draw_stroke', stroke)}

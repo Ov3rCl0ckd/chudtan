@@ -7,6 +7,8 @@ import {
   PortType,
   TerrainType,
   axialToPixel,
+  getAllyIds,
+  getValidBoatEdges,
   getValidCityVertices,
   getValidRoadEdges,
   getValidSettlementVertices,
@@ -17,14 +19,14 @@ import { NUMBER_PIPS } from '../lib/uiHelpers';
 import { getMapTheme } from '../lib/mapThemes';
 import { CityPieceSVG, HousePieceSVG } from './BuildingPieceSVG';
 
-export type BuildMode = 'none' | 'road' | 'settlement' | 'city';
+export type BuildMode = 'none' | 'road' | 'boat' | 'settlement' | 'city';
 
 interface BoardSVGProps {
   state: GameState;
   myPlayerId: string;
   buildMode: BuildMode;
   optimisticBuilding?: { vertexId: string; type: 'settlement' | 'city'; playerId: string } | null;
-  optimisticRoad?: { edgeId: string; playerId: string } | null;
+  optimisticRoad?: { edgeId: string; playerId: string; roadType?: 'road' | 'boat' } | null;
   drawStrokes?: DrawStroke[];
   penMode?: boolean;
   penColor?: string;
@@ -546,6 +548,8 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
     };
   }, [board]);
 
+  const allyIds = useMemo(() => getAllyIds(state, myPlayerId), [state, myPlayerId]);
+
   const validVertices = useMemo(() => {
     if (!board || !isMyTurn) return new Set<string>();
     if (
@@ -555,13 +559,13 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
       return new Set(getValidSetupSettlementVertices(board));
     }
     if (state.phase === 'main' && buildMode === 'settlement') {
-      return new Set(getValidSettlementVertices(board, myPlayerId));
+      return new Set(getValidSettlementVertices(board, myPlayerId, allyIds));
     }
     if (state.phase === 'main' && buildMode === 'city') {
       return new Set(getValidCityVertices(board, myPlayerId));
     }
     return new Set<string>();
-  }, [board, isMyTurn, state.phase, state.setupStep, buildMode, myPlayerId]);
+  }, [board, isMyTurn, state.phase, state.setupStep, buildMode, myPlayerId, allyIds]);
 
   const validEdges = useMemo(() => {
     if (!board || !isMyTurn) return new Set<string>();
@@ -572,10 +576,13 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
       return new Set(getValidRoadEdges(board, myPlayerId, state.lastPlacedSettlementVertexId));
     }
     if (state.phase === 'road_building') {
-      return new Set(getValidRoadEdges(board, myPlayerId));
+      return new Set(getValidRoadEdges(board, myPlayerId, null, allyIds));
     }
     if (state.phase === 'main' && buildMode === 'road') {
-      return new Set(getValidRoadEdges(board, myPlayerId));
+      return new Set(getValidRoadEdges(board, myPlayerId, null, allyIds));
+    }
+    if (state.phase === 'main' && buildMode === 'boat') {
+      return new Set(getValidBoatEdges(board, myPlayerId, allyIds));
     }
     return new Set<string>();
   }, [
@@ -586,6 +593,7 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
     state.lastPlacedSettlementVertexId,
     buildMode,
     myPlayerId,
+    allyIds,
   ]);
 
   const canMoveRobber = isMyTurn && state.phase === 'robber_move';
@@ -1021,13 +1029,15 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
 
           {/* 3. Edges (3-Pass Seamless Roads so corners connect 100% cleanly + Valid Targets) */}
           {(() => {
-            const ownedEdges = Object.values(board.edges)
+            const allOwned = Object.values(board.edges)
               .map((e) =>
                 !e.roadPlayerId && optimisticRoad?.edgeId === e.id
-                  ? { ...e, roadPlayerId: optimisticRoad.playerId }
+                  ? { ...e, roadPlayerId: optimisticRoad.playerId, roadType: optimisticRoad.roadType || 'road' }
                   : e
               )
               .filter((e) => e.roadPlayerId);
+            const ownedEdges = allOwned.filter((e) => e.roadType !== 'boat');
+            const ownedBoats = allOwned.filter((e) => e.roadType === 'boat');
             const targetEdges = Object.values(board.edges).filter(
               (e) =>
                 !e.roadPlayerId &&
@@ -1097,7 +1107,59 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                     </g>
                   );
                 })}
-                {/* Valid Road Placement Targets */}
+                {/* Pass 4: Seafarers 16-Bit Pixel Sailboats on Water Edges */}
+                {ownedBoats.map((edge) => {
+                  const owner = playerMap.get(edge.roadPlayerId!);
+                  if (!owner) return null;
+                  const colors = PLAYER_COLOR_HEX[owner.color];
+                  const mx = (edge.x1 + edge.x2) / 2;
+                  const my = (edge.y1 + edge.y2) / 2;
+                  return (
+                    <g
+                      key={`boat_${edge.id}`}
+                      onMouseEnter={() => setHoveredRoadEdgeId(edge.id)}
+                      onMouseLeave={() =>
+                        setHoveredRoadEdgeId((cur) => (cur === edge.id ? null : cur))
+                      }
+                      className="cursor-default"
+                    >
+                      {/* Dashed sea wake line along edge */}
+                      <line
+                        x1={edge.x1}
+                        y1={edge.y1}
+                        x2={edge.x2}
+                        y2={edge.y2}
+                        stroke="#bae6fd"
+                        strokeOpacity={0.75}
+                        strokeWidth={4}
+                        strokeDasharray="6 6"
+                        strokeLinecap="round"
+                      />
+                      {/* Pixel Sailboat centered on edge */}
+                      <g transform={`translate(${mx}, ${my})`} shapeRendering="crispEdges" filter="url(#pixelShadow)">
+                        {/* White water ripple */}
+                        <rect x="-15" y="7" width="30" height="3" fill="#e0f2fe" opacity={0.85} />
+                        {/* Hull outline */}
+                        <rect x="-14" y="0" width="28" height="8" fill="#0c0a09" />
+                        <rect x="-11" y="5" width="22" height="4" fill="#0c0a09" />
+                        {/* Wooden Hull */}
+                        <rect x="-12" y="1" width="24" height="5" fill="#92400e" />
+                        <rect x="-9" y="5" width="18" height="3" fill="#78350f" />
+                        <rect x="-11" y="1" width="22" height="2" fill="#d97706" />
+                        {/* Mast */}
+                        <rect x="-1" y="-17" width="3" height="19" fill="#0c0a09" />
+                        <rect x="0" y="-16" width="1" height="17" fill="#fde68a" />
+                        {/* Billowing Player-Colored Sail */}
+                        <rect x="-11" y="-15" width="11" height="13" fill="#0c0a09" />
+                        <rect x="-9" y="-13" width="8" height="10" fill={colors.fill} />
+                        <rect x="-7" y="-11" width="4" height="6" fill="#ffffff" opacity={0.35} />
+                        {/* Pennant flag */}
+                        <rect x="2" y="-16" width="7" height="4" fill={colors.fill} />
+                      </g>
+                    </g>
+                  );
+                })}
+                {/* Valid Road / Boat Placement Targets */}
                 {targetEdges.map((edge) => (
                   <g
                     key={edge.id}

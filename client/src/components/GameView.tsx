@@ -10,11 +10,17 @@ import {
   RESOURCES,
   ResourceMap,
   ResourceType,
+  TEAMS,
+  boardHasSea,
   emptyResources,
+  getTeamVpTarget,
+  getTeammates,
   hasResources,
+  hasTeamResources,
   totalResources,
 } from '@catan/shared';
 import {
+  Anchor,
   ArrowLeftRight,
   BarChart3,
   BookOpen,
@@ -23,6 +29,7 @@ import {
   Dices,
   Eye,
   Flag,
+  Handshake,
   Home,
   LogOut,
   MessageSquare,
@@ -60,6 +67,7 @@ interface GameViewProps {
   onMoveRobber: (hexId: string) => void;
   onSteal: (targetId: string) => void;
   onBuildRoad: (edgeId: string) => void;
+  onBuildBoat: (edgeId: string) => void;
   onBuildSettlement: (vertexId: string) => void;
   onBuildCity: (vertexId: string) => void;
   onBuyDevCard: () => void;
@@ -82,6 +90,7 @@ interface GameViewProps {
   onCancelTrade: (tradeId: string) => void;
   onEndTurn: () => void;
   onForfeit: (recipientId: string | null) => void;
+  onShareTeamResources: (toPlayerId: string, cards: Partial<ResourceMap>) => void;
   onConvertWildcard: (resource: ResourceType) => void;
   drawStrokes?: DrawStroke[];
   onDrawStroke?: (stroke: { id: string; color: string; points: Array<{ x: number; y: number }> }) => void;
@@ -192,6 +201,7 @@ export const GameView: React.FC<GameViewProps> = ({
   onMoveRobber,
   onSteal,
   onBuildRoad,
+  onBuildBoat,
   onBuildSettlement,
   onBuildCity,
   onBuyDevCard,
@@ -204,6 +214,7 @@ export const GameView: React.FC<GameViewProps> = ({
   onCancelTrade,
   onEndTurn,
   onForfeit,
+  onShareTeamResources,
   onConvertWildcard,
   drawStrokes = [],
   onDrawStroke,
@@ -228,6 +239,9 @@ export const GameView: React.FC<GameViewProps> = ({
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [forfeitModalOpen, setForfeitModalOpen] = useState(false);
   const [forfeitRecipientId, setForfeitRecipientId] = useState<string>('split');
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareTargetId, setShareTargetId] = useState<string>('');
+  const [shareCards, setShareCards] = useState<ResourceMap>(emptyResources());
   const [optimisticBuilding, setOptimisticBuilding] = useState<{
     vertexId: string;
     type: 'settlement' | 'city';
@@ -236,6 +250,7 @@ export const GameView: React.FC<GameViewProps> = ({
   const [optimisticRoad, setOptimisticRoad] = useState<{
     edgeId: string;
     playerId: string;
+    roadType?: 'road' | 'boat';
   } | null>(null);
   const [quickAddSignal, setQuickAddSignal] = useState<{
     resource: ResourceType;
@@ -555,12 +570,16 @@ export const GameView: React.FC<GameViewProps> = ({
   const handleEdgeClick = (edgeId: string) => {
     if (isSpectator) return;
     if (state.phase === 'setup_forward' || state.phase === 'setup_reverse') {
-      setOptimisticRoad({ edgeId, playerId: myPlayerId });
+      setOptimisticRoad({ edgeId, playerId: myPlayerId, roadType: 'road' });
       onPlaceSetupRoad(edgeId);
     } else if (state.phase === 'road_building' || buildMode === 'road') {
-      setOptimisticRoad({ edgeId, playerId: myPlayerId });
+      setOptimisticRoad({ edgeId, playerId: myPlayerId, roadType: 'road' });
       onBuildRoad(edgeId);
       if (state.phase !== 'road_building') setBuildMode('none');
+    } else if (buildMode === 'boat') {
+      setOptimisticRoad({ edgeId, playerId: myPlayerId, roadType: 'boat' });
+      onBuildBoat(edgeId);
+      setBuildMode('none');
     }
   };
 
@@ -596,10 +615,16 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   const unplayedDevCards = me.devCards.filter((c) => !c.played);
-  const canAffordRoad = me.roadsLeft > 0 && hasResources(me, BUILD_COSTS.road);
-  const canAffordSettlement = me.settlementsLeft > 0 && hasResources(me, BUILD_COSTS.settlement);
-  const canAffordCity = me.citiesLeft > 0 && hasResources(me, BUILD_COSTS.city);
-  const canAffordDev = state.devCardDeckCount > 0 && hasResources(me, BUILD_COSTS.dev_card);
+  const hasSea = boardHasSea(state.board);
+  const myTeammates = getTeammates(state, me);
+  const canAffordRoad = me.roadsLeft > 0 && hasTeamResources(state, me, BUILD_COSTS.road);
+  const canAffordBoat =
+    hasSea && (me.boatsLeft ?? 15) > 0 && hasTeamResources(state, me, BUILD_COSTS.boat);
+  const canAffordSettlement =
+    me.settlementsLeft > 0 && hasTeamResources(state, me, BUILD_COSTS.settlement);
+  const canAffordCity = me.citiesLeft > 0 && hasTeamResources(state, me, BUILD_COSTS.city);
+  const canAffordDev =
+    state.devCardDeckCount > 0 && hasTeamResources(state, me, BUILD_COSTS.dev_card);
 
   const chatMessages = state.logs.filter((l) => l.kind === 'chat');
   const gameLogs = state.logs.filter((l) => l.kind !== 'chat');
@@ -1390,6 +1415,28 @@ export const GameView: React.FC<GameViewProps> = ({
                         </div>
                       </button>
 
+                      {hasSea && (
+                        <button
+                          disabled={!canAffordBoat}
+                          onClick={() => setBuildMode((m) => (m === 'boat' ? 'none' : 'boat'))}
+                          className={`pixel-btn px-2.5 py-2 border-2 text-xs font-bold flex flex-col items-center cursor-pointer ${
+                            buildMode === 'boat'
+                              ? 'bg-sky-400 text-[#0b1726] border-sky-200'
+                              : 'bg-[#222836] hover:bg-[#2c3446] border-sky-400/50 text-sky-100 disabled:opacity-35'
+                          }`}
+                          title="Boat (Seafarers): 1 Lumber + 1 Wool — Sail across sea channels to other islands!"
+                        >
+                          <div className="flex items-center gap-1">
+                            <Anchor className="w-3.5 h-3.5" />
+                            <span>Boat ({me.boatsLeft ?? 15})</span>
+                          </div>
+                          <div className="flex gap-0.5 mt-1">
+                            <ResourceIcon type="wood" className="w-3.5 h-3.5" />
+                            <ResourceIcon type="sheep" className="w-3.5 h-3.5" />
+                          </div>
+                        </button>
+                      )}
+
                       <button
                         disabled={!canAffordSettlement}
                         onClick={() =>
@@ -1462,6 +1509,21 @@ export const GameView: React.FC<GameViewProps> = ({
                         <span>Trade</span>
                       </button>
 
+                      {state.settings.teamsEnabled && myTeammates.length > 0 && (
+                        <button
+                          onClick={() => {
+                            setShareTargetId(myTeammates[0].id);
+                            setShareCards(emptyResources());
+                            setShareModalOpen(true);
+                          }}
+                          className="pixel-btn px-3 py-3.5 bg-sky-600/30 hover:bg-sky-600/45 border-2 border-sky-400/60 text-sky-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                          title="Freely give resources to your teammate!"
+                        >
+                          <Handshake className="w-4 h-4" />
+                          <span>Share</span>
+                        </button>
+                      )}
+
                       <button
                         onClick={onEndTurn}
                         className="pixel-btn px-3.5 py-3.5 bg-emerald-500 border-2 border-emerald-200 text-stone-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
@@ -1495,9 +1557,45 @@ export const GameView: React.FC<GameViewProps> = ({
                 Players ({state.players.length})
               </span>
               <span className="text-xs font-black text-amber-400">
-                First to {state.settings.vpToWin} VP
+                {state.settings.teamsEnabled
+                  ? `Team Goal: ${getTeamVpTarget(state, me.team || 'A')} VP`
+                  : `First to ${state.settings.vpToWin} VP`}
               </span>
             </div>
+            {state.settings.teamsEnabled && (() => {
+              const activeTeams = TEAMS.filter((t) =>
+                state.players.some((p) => !p.forfeited && p.team === t.id)
+              );
+              return (
+                <div className="grid grid-cols-2 gap-1.5 pb-1">
+                  {activeTeams.map((tm) => {
+                    const members = state.players.filter((p) => !p.forfeited && p.team === tm.id);
+                    const teamVp = members.reduce(
+                      (sum, m) =>
+                        sum + m.victoryPoints + (m.id === myPlayerId || m.team === me.team ? m.secretVictoryPoints : 0),
+                      0
+                    );
+                    const goal = getTeamVpTarget(state, tm.id);
+                    return (
+                      <div
+                        key={tm.id}
+                        className="px-2.5 py-1.5 border text-xs font-extrabold flex items-center justify-between"
+                        style={{
+                          backgroundColor: tm.bg,
+                          borderColor: tm.border,
+                          color: tm.color,
+                        }}
+                      >
+                        <span className="truncate">{tm.name}</span>
+                        <span className="text-white font-black">
+                          {teamVp}/{goal} VP
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {state.players.map((p, idx) => {
               const isTurn = idx === state.currentPlayerIndex;
@@ -1527,6 +1625,22 @@ export const GameView: React.FC<GameViewProps> = ({
                         {p.name}
                         {isMe && <span className="text-amber-400 ml-1.5">(You)</span>}
                       </span>
+                      {state.settings.teamsEnabled && p.team && (() => {
+                        const tm = TEAMS.find((t) => t.id === p.team);
+                        if (!tm) return null;
+                        return (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 font-extrabold border shrink-0"
+                            style={{
+                              backgroundColor: tm.bg,
+                              borderColor: tm.border,
+                              color: tm.color,
+                            }}
+                          >
+                            {tm.name.replace('Team ', '')}
+                          </span>
+                        );
+                      })()}
                       {p.isBot && (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
                           BOT
@@ -1791,6 +1905,122 @@ export const GameView: React.FC<GameViewProps> = ({
               </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-200">{meta.desc}</p>
+          </div>
+        );
+      })()}
+
+      {/* Share Resources with Teammate Modal (Teams Mode) */}
+      {shareModalOpen && !isSpectator && state.settings.teamsEnabled && myTeammates.length > 0 && (() => {
+        const selectedAmt = totalResources(shareCards);
+        return (
+          <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="pixel-panel w-full max-w-md bg-[#181c26] border-2 border-sky-400 p-5 text-[#f5efe6] space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-sky-500/20 border-2 border-sky-400/70">
+                    <Handshake className="w-5 h-5 text-sky-300" />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-base text-sky-100">Share with Teammate</h3>
+                    <p className="text-xs text-stone-400">
+                      Gift resources freely — teammates also auto-pool when building!
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShareModalOpen(false)}
+                  className="text-stone-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {myTeammates.length > 1 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {myTeammates.map((mate) => (
+                    <button
+                      key={mate.id}
+                      type="button"
+                      onClick={() => setShareTargetId(mate.id)}
+                      className={`px-3 py-1.5 border-2 text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                        shareTargetId === mate.id
+                          ? 'bg-sky-500/25 border-sky-400 text-white'
+                          : 'bg-[#10141c] border-white/15 text-stone-300'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 border border-white/70"
+                        style={{ backgroundColor: PLAYER_COLOR_HEX[mate.color].fill }}
+                      />
+                      {mate.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-5 gap-2">
+                {RESOURCES.map((r) => {
+                  const avail = me.resources[r];
+                  const picked = shareCards[r];
+                  return (
+                    <div
+                      key={r}
+                      className="bg-[#10141c] border-2 border-white/15 p-2 flex flex-col items-center gap-1.5"
+                    >
+                      <ResourceIcon type={r} className="w-7 h-7" />
+                      <div className="text-[10px] text-stone-400 font-bold">Have {avail}</div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={picked <= 0}
+                          onClick={() =>
+                            setShareCards((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }))
+                          }
+                          className="w-6 h-6 bg-[#222836] disabled:opacity-30 text-white font-black text-xs cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <span className="w-4 text-center text-xs font-black text-sky-300">
+                          {picked}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={picked >= avail}
+                          onClick={() =>
+                            setShareCards((prev) => ({
+                              ...prev,
+                              [r]: Math.min(avail, prev[r] + 1),
+                            }))
+                          }
+                          className="w-6 h-6 bg-[#222836] disabled:opacity-30 text-white font-black text-xs cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  onClick={() => setShareModalOpen(false)}
+                  className="pixel-btn py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={selectedAmt <= 0 || !shareTargetId}
+                  onClick={() => {
+                    onShareTeamResources(shareTargetId, shareCards);
+                    setShareModalOpen(false);
+                  }}
+                  className="pixel-btn py-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-40 border-2 border-sky-200 text-stone-950 font-black text-xs cursor-pointer"
+                >
+                  🤝 Send {selectedAmt} Card{selectedAmt === 1 ? '' : 's'}
+                </button>
+              </div>
+            </div>
           </div>
         );
       })()}

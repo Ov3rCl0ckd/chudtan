@@ -13,6 +13,8 @@ import {
   PlayerColor,
   RoomSettings,
   RoomSummary,
+  TEAMS,
+  TeamId,
 } from '@catan/shared';
 import {
   Bot,
@@ -57,6 +59,7 @@ interface LobbyProps {
   onUpdateSettings: (settings: Partial<RoomSettings>) => void;
   onChangeColor: (color: PlayerColor) => void;
   onChangeStyles: (styles: { houseStyle?: HouseStyle; cityStyle?: CityStyle }) => void;
+  onChangeTeam: (playerId: string, team: TeamId) => void;
   onAddBot: () => void;
   onRemovePlayer: (playerId: string) => void;
   onToggleReady: () => void;
@@ -78,6 +81,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onUpdateSettings,
   onChangeColor,
   onChangeStyles,
+  onChangeTeam,
   onAddBot,
   onRemovePlayer,
   onToggleReady,
@@ -207,6 +211,30 @@ export const Lobby: React.FC<LobbyProps> = ({
                         )}
                       </div>
                       <div className="flex items-center gap-2">
+                        {gameState.settings.teamsEnabled && (() => {
+                          const teamMeta = TEAMS.find((t) => t.id === (p.team || 'A')) || TEAMS[0];
+                          const canSwitchTeam = p.id === identity.playerId || isHost;
+                          const nextTeam =
+                            TEAMS[(TEAMS.findIndex((t) => t.id === teamMeta.id) + 1) % TEAMS.length].id;
+                          return (
+                            <button
+                              type="button"
+                              disabled={!canSwitchTeam}
+                              onClick={() => canSwitchTeam && onChangeTeam(p.id, nextTeam)}
+                              className={`text-[10px] px-2 py-0.5 font-extrabold border transition-transform ${
+                                canSwitchTeam ? 'cursor-pointer hover:scale-105' : 'cursor-default'
+                              }`}
+                              style={{
+                                backgroundColor: teamMeta.bg,
+                                borderColor: teamMeta.border,
+                                color: teamMeta.color,
+                              }}
+                              title={canSwitchTeam ? 'Click to switch Team' : teamMeta.name}
+                            >
+                              {teamMeta.name}
+                            </button>
+                          );
+                        })()}
                         {p.isBot || p.ready ? (
                           <span className="text-[11px] px-2 py-0.5 bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
                             READY ✓
@@ -564,6 +592,27 @@ export const Lobby: React.FC<LobbyProps> = ({
                         }`}
                       >
                         {gameState.settings.largeMap ? 'LARGE (6–8P)' : 'STANDARD (4–5P)'}
+                      </button>
+                    </div>
+
+                    <div className="bg-[#222836] p-3 border border-amber-700/25 flex flex-col justify-between">
+                      <label className="text-xs text-stone-400" title="Share resources & collaborate to build and win together as a team!">
+                        🤝 Teams Mode
+                      </label>
+                      <button
+                        disabled={!isHost}
+                        onClick={() =>
+                          onUpdateSettings({
+                            teamsEnabled: !gameState.settings.teamsEnabled,
+                          })
+                        }
+                        className={`mt-1.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                          gameState.settings.teamsEnabled
+                            ? 'bg-amber-500/25 text-amber-200 border border-amber-400/70'
+                            : 'bg-[#131720] text-stone-400 border border-amber-700/30'
+                        }`}
+                      >
+                        {gameState.settings.teamsEnabled ? 'TEAMS ON' : 'SOLO (FFA)'}
                       </button>
                     </div>
 
