@@ -161,11 +161,33 @@ export interface DevCardInstance {
   played: boolean;
 }
 
+export type HouseStyle = 'classic' | 'cabin' | 'pagoda' | 'igloo' | 'tent';
+export type CityStyle = 'castle' | 'skyscraper' | 'cathedral' | 'citadel' | 'pyramid';
+
+export const HOUSE_STYLES: Array<{ id: HouseStyle; label: string }> = [
+  { id: 'classic', label: 'Cottage' },
+  { id: 'cabin', label: 'Log Cabin' },
+  { id: 'pagoda', label: 'Pagoda' },
+  { id: 'igloo', label: 'Igloo' },
+  { id: 'tent', label: 'Viking Tent' },
+];
+
+export const CITY_STYLES: Array<{ id: CityStyle; label: string }> = [
+  { id: 'castle', label: 'Castle' },
+  { id: 'skyscraper', label: 'Skyscraper' },
+  { id: 'cathedral', label: 'Cathedral' },
+  { id: 'citadel', label: 'Shogun Keep' },
+  { id: 'pyramid', label: 'Pyramid' },
+];
+
 export interface PlayerState {
   id: string; // persistent profile ID (Discord ID or browser UUID)
   name: string;
   avatarUrl?: string;
   color: PlayerColor;
+  houseStyle?: HouseStyle;
+  cityStyle?: CityStyle;
+  forfeited?: boolean;
   isBot: boolean;
   connected: boolean;
   ready?: boolean; // Lobby ready-check state (bots are always ready)

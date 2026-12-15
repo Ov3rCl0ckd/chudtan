@@ -1127,6 +1127,125 @@ export function convertWildcard(
   return { ok: true };
 }
 
+function advanceToNextActivePlayer(state: GameState): void {
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) {
+    const idx = (state.currentPlayerIndex + i) % n;
+    if (!state.players[idx].forfeited) {
+      state.currentPlayerIndex = idx;
+      return;
+    }
+  }
+}
+
+export function forfeitPlayer(
+  state: GameState,
+  playerId: string,
+  recipientId?: string | null
+): EngineResult {
+  if (state.phase === 'lobby' || state.phase === 'finished') {
+    return { ok: false, error: 'Cannot forfeit right now' };
+  }
+  const player = getPlayer(state, playerId);
+  if (!player) return { ok: false, error: 'Player not found' };
+  if (player.forfeited) return { ok: false, error: 'You have already forfeited' };
+
+  const activeOthers = state.players.filter((p) => p.id !== playerId && !p.forfeited);
+  if (activeOthers.length === 0) {
+    return { ok: false, error: 'No other active players remaining' };
+  }
+
+  player.forfeited = true;
+
+  // Cancel any open trades by this player
+  state.activeTrades = state.activeTrades.filter((t) => t.fromPlayerId !== playerId);
+
+  // Gather all resources + wildcards to give away
+  const totalCards = totalResources(player.resources);
+  const totalWild = player.wildcards || 0;
+  const target =
+    recipientId && recipientId !== 'split'
+      ? activeOthers.find((p) => p.id === recipientId) || null
+      : null;
+
+  if (target) {
+    for (const r of RESOURCES) {
+      target.resources[r] += player.resources[r];
+      player.resources[r] = 0;
+    }
+    if (totalWild > 0) {
+      target.wildcards = (target.wildcards || 0) + totalWild;
+      player.wildcards = 0;
+    }
+    const cardSummary =
+      totalCards + totalWild > 0
+        ? ` and gave all ${totalCards + totalWild} card(s) to ${target.name}`
+        : '';
+    addLog(state, `🏳️ ${player.name} forfeited${cardSummary}!`, 'system', player);
+  } else {
+    // Split cards round-robin among all remaining active players
+    let cursor = 0;
+    for (const r of RESOURCES) {
+      while (player.resources[r] > 0) {
+        activeOthers[cursor % activeOthers.length].resources[r] += 1;
+        player.resources[r] -= 1;
+        cursor += 1;
+      }
+    }
+    while ((player.wildcards || 0) > 0) {
+      const dest = activeOthers[cursor % activeOthers.length];
+      dest.wildcards = (dest.wildcards || 0) + 1;
+      player.wildcards -= 1;
+      cursor += 1;
+    }
+    const cardSummary =
+      totalCards + totalWild > 0
+        ? ` and split all ${totalCards + totalWild} card(s) among remaining players`
+        : '';
+    addLog(state, `🏳️ ${player.name} forfeited${cardSummary}!`, 'system', player);
+  }
+
+  // Clear pending discard / gold pick for this player
+  if (state.pendingDiscards[playerId]) {
+    delete state.pendingDiscards[playerId];
+    if (state.phase === 'discard' && Object.keys(state.pendingDiscards).length === 0) {
+      state.phase = 'robber_move';
+    }
+  }
+  if (state.pendingGoldPicks[playerId]) {
+    delete state.pendingGoldPicks[playerId];
+    if (state.phase === 'gold_pick' && Object.keys(state.pendingGoldPicks).length === 0) {
+      state.phase = 'main';
+    }
+  }
+
+  // If only 1 non-forfeited player remains, they win immediately!
+  if (activeOthers.length === 1) {
+    const winner = activeOthers[0];
+    state.winnerId = winner.id;
+    state.phase = 'finished';
+    addLog(state, `🏆 ${winner.name} wins as the last settler standing!`, 'victory', winner);
+    return { ok: true };
+  }
+
+  // If it was the forfeiting player's turn, advance immediately to the next active player
+  const current = getCurrentPlayer(state);
+  if (current && current.id === playerId) {
+    state.activeTrades = [];
+    state.dice = null;
+    state.playedDevCardThisTurn = false;
+    state.roadBuildingRemaining = 0;
+    state.stealCandidates = [];
+    advanceToNextActivePlayer(state);
+    state.turnNumber += 1;
+    state.phase = 'roll';
+    state.turnStartedAt = Date.now();
+  }
+
+  recalculateScoresAndAwards(state);
+  return { ok: true };
+}
+
 export function endTurn(state: GameState, playerId: string): EngineResult {
   if (state.phase !== 'main') return { ok: false, error: 'Cannot end turn right now' };
   const current = getCurrentPlayer(state);
@@ -1135,7 +1254,7 @@ export function endTurn(state: GameState, playerId: string): EngineResult {
   state.activeTrades = [];
   state.dice = null;
   state.playedDevCardThisTurn = false;
-  state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+  advanceToNextActivePlayer(state);
   state.turnNumber += 1;
   state.phase = 'roll';
   state.turnStartedAt = Date.now();

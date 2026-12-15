@@ -1,7 +1,11 @@
 import { Server, Socket } from 'socket.io';
 import {
+  CITY_STYLES,
+  CityStyle,
   DevCardType,
   GameState,
+  HOUSE_STYLES,
+  HouseStyle,
   MAP_DEFINITIONS,
   MapId,
   PLAYER_COLORS,
@@ -29,6 +33,7 @@ import {
   discardCards,
   emptyResources,
   endTurn,
+  forfeitPlayer,
   generateBoard,
   hasResources,
   moveRobber,
@@ -118,6 +123,12 @@ export class RoomManager {
       name,
       avatarUrl,
       color,
+      houseStyle: isBot
+        ? HOUSE_STYLES[Math.floor(Math.random() * HOUSE_STYLES.length)].id
+        : 'classic',
+      cityStyle: isBot
+        ? CITY_STYLES[Math.floor(Math.random() * CITY_STYLES.length)].id
+        : 'castle',
       isBot,
       connected: true,
       ready: isBot,
@@ -175,10 +186,14 @@ export class RoomManager {
 
   private scheduleTurnTimerIfNeeded(room: RoomContainer) {
     const sec = room.state.settings.turnTimerSeconds;
+    const isRollPhase = room.state.phase === 'roll';
+    const isRobberPhase =
+      room.state.phase === 'robber_move' || room.state.phase === 'robber_steal';
+
     if (
-      sec <= 0 ||
       room.state.phase === 'lobby' ||
-      room.state.phase === 'finished'
+      room.state.phase === 'finished' ||
+      (!isRollPhase && sec <= 0)
     ) {
       if (room.turnTimer) {
         clearTimeout(room.turnTimer);
@@ -200,7 +215,14 @@ export class RoomManager {
     }
 
     room.turnTimerKey = key;
-    const durationMs = sec * 1000;
+    // Roll phase: snappy 5-second window before auto-rolling!
+    // Robber placement/steal: extra generous time (at least 90s / +30s over normal turn)
+    const phaseSeconds = isRollPhase
+      ? 5
+      : isRobberPhase
+      ? Math.max(sec + 30, 90)
+      : sec;
+    const durationMs = phaseSeconds * 1000;
     room.state.turnDeadline = Date.now() + durationMs;
 
     room.turnTimer = setTimeout(() => {
@@ -511,6 +533,23 @@ export class RoomManager {
       }
     });
 
+    socket.on(
+      'change_styles',
+      (payload: { houseStyle?: HouseStyle; cityStyle?: CityStyle }) => {
+        const room = getRoom();
+        if (!room || !currentPlayerId) return;
+        const p = room.state.players.find((pl) => pl.id === currentPlayerId);
+        if (!p) return;
+        if (payload.houseStyle && HOUSE_STYLES.some((s) => s.id === payload.houseStyle)) {
+          p.houseStyle = payload.houseStyle;
+        }
+        if (payload.cityStyle && CITY_STYLES.some((s) => s.id === payload.cityStyle)) {
+          p.cityStyle = payload.cityStyle;
+        }
+        this.broadcastState(room);
+      }
+    );
+
     socket.on('add_bot', () => {
       const room = getRoom();
       if (!room || !currentPlayerId) return;
@@ -773,6 +812,9 @@ export class RoomManager {
       runAction((r, pid) => cancelTradeOffer(r.state, pid, tradeId))
     );
     socket.on('end_turn', () => runAction((r, pid) => endTurn(r.state, pid)));
+    socket.on('forfeit_game', (payload?: { recipientId?: string | null }) =>
+      runAction((r, pid) => forfeitPlayer(r.state, pid, payload?.recipientId))
+    );
     socket.on('convert_wildcard', (resource: ResourceType) =>
       runAction((r, pid) => convertWildcard(r.state, pid, resource))
     );
