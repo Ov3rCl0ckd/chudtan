@@ -118,6 +118,15 @@ export interface Vertex {
   } | null;
 }
 
+export type TeamId = 'A' | 'B' | 'C' | 'D';
+
+export const TEAMS: Array<{ id: TeamId; name: string; color: string; bg: string; border: string }> = [
+  { id: 'A', name: 'Team Red', color: '#f87171', bg: 'rgba(239,68,68,0.2)', border: '#ef4444' },
+  { id: 'B', name: 'Team Blue', color: '#60a5fa', bg: 'rgba(59,130,246,0.2)', border: '#3b82f6' },
+  { id: 'C', name: 'Team Green', color: '#4ade80', bg: 'rgba(34,197,94,0.2)', border: '#22c55e' },
+  { id: 'D', name: 'Team Gold', color: '#facc15', bg: 'rgba(234,179,8,0.2)', border: '#eab308' },
+];
+
 export interface Edge {
   id: string;
   v1: string;
@@ -128,6 +137,9 @@ export interface Edge {
   y2: number;
   hexIds: string[];
   roadPlayerId: string | null;
+  roadType?: 'road' | 'boat'; // 'boat' for Seafarers sea-crossing ships
+  isWater?: boolean;          // touches at least 1 sea hex (valid for boats)
+  isLand?: boolean;           // touches at least 1 land hex (valid for roads)
 }
 
 export interface PortVisual {
@@ -185,6 +197,7 @@ export interface PlayerState {
   name: string;
   avatarUrl?: string;
   color: PlayerColor;
+  team?: TeamId;
   houseStyle?: HouseStyle;
   cityStyle?: CityStyle;
   forfeited?: boolean;
@@ -198,6 +211,7 @@ export interface PlayerState {
   settlementsLeft: number;
   citiesLeft: number;
   roadsLeft: number;
+  boatsLeft?: number; // Seafarers ships on island maps (15 per player)
   longestRoadLength: number;
   hasLongestRoad: boolean;
   hasLargestArmy: boolean;
@@ -250,6 +264,7 @@ export interface RoomSettings {
   balancedDice: boolean;    // shuffled 36-roll deck for fair Colonist-style distribution
   goldTiles?: boolean;      // toggle Gold River hexes ON/OFF (defaults OFF except El Dorado)
   largeMap?: boolean;       // toggle Standard (4-5P) vs Large (6-8P) map size
+  teamsEnabled?: boolean;   // toggle Teams Mode (share resources & collaborate to build)
   discardLimit: number;     // default 7 (or 9 for 6-8 players)
 }
 
@@ -280,6 +295,7 @@ export interface GameState {
   activeTrades: TradeOffer[];
   logs: LogEntry[];
   winnerId: string | null;
+  winnerTeam?: TeamId | null;
   lastRobbery?: {
     id: string;
     thiefId: string;
@@ -346,8 +362,9 @@ export interface RoomSummary {
   hasDiscordChannel: boolean;
 }
 
-export const BUILD_COSTS: Record<'road' | 'settlement' | 'city' | 'dev_card', Partial<ResourceMap>> = {
+export const BUILD_COSTS: Record<'road' | 'boat' | 'settlement' | 'city' | 'dev_card', Partial<ResourceMap>> = {
   road: { wood: 1, brick: 1 },
+  boat: { wood: 1, sheep: 1 },
   settlement: { wood: 1, brick: 1, sheep: 1, wheat: 1 },
   city: { wheat: 2, ore: 3 },
   dev_card: { sheep: 1, wheat: 1, ore: 1 },

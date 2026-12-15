@@ -94,8 +94,9 @@ export function buildBoardGraph(
 
   // Create vertices and edges for all land hexes (non-sea)
   const landHexes = Object.values(hexes).filter((h) => h.terrain !== 'sea');
+  const seaHexes = Object.values(hexes).filter((h) => h.terrain === 'sea');
 
-  for (const hex of landHexes) {
+  const addHexToGraph = (hex: HexTile, isSea: boolean) => {
     const { x: cx, y: cy } = axialToPixel(hex.q, hex.r);
     const corners = hexCorners(cx, cy);
     const cornerIds: string[] = [];
@@ -137,7 +138,12 @@ export function buildBoardGraph(
           y2: vert2.y,
           hexIds: [],
           roadPlayerId: null,
+          isLand: !isSea,
+          isWater: isSea,
         };
+      } else {
+        if (isSea) edges[eid].isWater = true;
+        else edges[eid].isLand = true;
       }
       if (!edges[eid].hexIds.includes(hex.id)) {
         edges[eid].hexIds.push(hex.id);
@@ -155,10 +161,24 @@ export function buildBoardGraph(
         vertices[v2].adjacentEdgeIds.push(eid);
       }
     }
+  };
+
+  for (const hex of landHexes) addHexToGraph(hex, false);
+  // On island maps (with sea hexes), include sea hex edges & vertices so players can sail Boats across water!
+  for (const hex of seaHexes) addHexToGraph(hex, true);
+
+  // On island maps (with sea hexes), coastal perimeter edges are also water-accessible for sailing Boats
+  if (seaHexes.length > 0) {
+    for (const e of Object.values(edges)) {
+      const landCount = e.hexIds.filter((hid) => hexes[hid]?.terrain !== 'sea').length;
+      if (landCount <= 1) e.isWater = true;
+    }
   }
 
-  // Place ports evenly around coastal edges (edges touching only 1 land hex)
-  const coastalEdges = Object.values(edges).filter((e) => e.hexIds.length === 1);
+  // Place ports evenly around coastal land edges (edges touching exactly 1 land hex)
+  const coastalEdges = Object.values(edges).filter(
+    (e) => e.isLand && e.hexIds.filter((hid) => hexes[hid]?.terrain !== 'sea').length === 1
+  );
 
   // Compute centroid of all land hexes to sort coastal edges angularly around the perimeter
   let sumX = 0;
@@ -185,7 +205,8 @@ export function buildBoardGraph(
   const numPorts = Math.min(portTypes.length, Math.floor(coastalEdges.length / 2));
 
   const getPortPosition = (edge: Edge) => {
-    const ownerHex = hexes[edge.hexIds[0]];
+    const landHid = edge.hexIds.find((hid) => hexes[hid]?.terrain !== 'sea') || edge.hexIds[0];
+    const ownerHex = hexes[landHid];
     const hexCenter = axialToPixel(ownerHex.q, ownerHex.r);
     const midX = (edge.x1 + edge.x2) / 2;
     const midY = (edge.y1 + edge.y2) / 2;

@@ -10,8 +10,11 @@ import {
   RESOURCES,
   ResourceMap,
   ResourceType,
+  TEAMS,
   TERRAIN_TO_RESOURCE,
+  TeamId,
   TradeOffer,
+  Vertex,
   emptyResources,
   totalResources,
 } from './types.js';
@@ -110,26 +113,119 @@ export function getTradeRate(board: BoardState, playerId: string, resource: Reso
   return best;
 }
 
+export function boardHasSea(board: BoardState | null): boolean {
+  if (!board) return false;
+  return Object.values(board.hexes).some((h) => h.terrain === 'sea');
+}
+
+export function vertexTouchesLand(board: BoardState, v: Vertex): boolean {
+  return v.hexIds.some((hid) => board.hexes[hid] && board.hexes[hid].terrain !== 'sea');
+}
+
+export function getTeammates(state: GameState, player: PlayerState): PlayerState[] {
+  if (!state.settings.teamsEnabled || !player.team) return [];
+  return state.players.filter(
+    (p) => p.id !== player.id && !p.forfeited && p.team === player.team
+  );
+}
+
+export function getAllyIds(state: GameState, playerId: string): Set<string> {
+  const ids = new Set<string>([playerId]);
+  if (!state.settings.teamsEnabled) return ids;
+  const me = state.players.find((p) => p.id === playerId);
+  if (!me?.team) return ids;
+  for (const p of state.players) {
+    if (!p.forfeited && p.team === me.team) ids.add(p.id);
+  }
+  return ids;
+}
+
+export function getTeamCombinedResources(state: GameState, player: PlayerState): ResourceMap {
+  const total = { ...player.resources };
+  for (const mate of getTeammates(state, player)) {
+    for (const r of RESOURCES) {
+      total[r] += mate.resources[r];
+    }
+  }
+  return total;
+}
+
+export function hasTeamResources(
+  state: GameState,
+  player: PlayerState,
+  cost: Partial<ResourceMap>
+): boolean {
+  const pool = getTeamCombinedResources(state, player);
+  for (const r of RESOURCES) {
+    if (pool[r] < (cost[r] || 0)) return false;
+  }
+  return true;
+}
+
+/** Deducts from player first, then borrows any shortfall from teammates in Teams Mode. Returns borrowed summary strings. */
+function deductTeamResources(
+  state: GameState,
+  player: PlayerState,
+  cost: Partial<ResourceMap>
+): string[] {
+  const borrowedNotes: string[] = [];
+  const mates = getTeammates(state, player);
+  for (const r of RESOURCES) {
+    let needed = cost[r] || 0;
+    if (needed <= 0) continue;
+    const ownUse = Math.min(player.resources[r], needed);
+    player.resources[r] -= ownUse;
+    needed -= ownUse;
+    if (needed > 0) {
+      for (const mate of mates) {
+        if (needed <= 0) break;
+        const take = Math.min(mate.resources[r], needed);
+        if (take > 0) {
+          mate.resources[r] -= take;
+          needed -= take;
+          borrowedNotes.push(`${take} ${r} from ${mate.name}`);
+        }
+      }
+    }
+  }
+  return borrowedNotes;
+}
+
+export function getTeamVpTarget(state: GameState, teamId?: TeamId): number {
+  if (!state.settings.teamsEnabled || !teamId) return state.settings.vpToWin;
+  const members = state.players.filter((p) => !p.forfeited && p.team === teamId);
+  const count = Math.max(1, members.length);
+  if (count === 1) return state.settings.vpToWin;
+  return Math.round(state.settings.vpToWin * (1 + 0.6 * (count - 1)));
+}
+
 export function getValidSetupSettlementVertices(board: BoardState): string[] {
   const valid: string[] = [];
   for (const v of Object.values(board.vertices)) {
     if (v.building) continue;
+    if (!vertexTouchesLand(board, v)) continue;
     const tooClose = v.adjacentVertexIds.some((adjId) => board.vertices[adjId]?.building !== null);
     if (!tooClose) valid.push(v.id);
   }
   return valid;
 }
 
-export function getValidSettlementVertices(board: BoardState, playerId: string): string[] {
+export function getValidSettlementVertices(
+  board: BoardState,
+  playerId: string,
+  allyIds?: Set<string>
+): string[] {
+  const allies = allyIds || new Set([playerId]);
   const valid: string[] = [];
   for (const v of Object.values(board.vertices)) {
     if (v.building) continue;
+    if (!vertexTouchesLand(board, v)) continue;
     const tooClose = v.adjacentVertexIds.some((adjId) => board.vertices[adjId]?.building !== null);
     if (tooClose) continue;
-    const touchesOwnRoad = v.adjacentEdgeIds.some(
-      (eid) => board.edges[eid]?.roadPlayerId === playerId
+    const touchesOwnRoadOrBoat = v.adjacentEdgeIds.some(
+      (eid) => board.edges[eid]?.roadPlayerId && allies.has(board.edges[eid]!.roadPlayerId!)
     );
-    if (touchesOwnRoad) valid.push(v.id);
+    if (touchesOwnRoadOrBoat) valid.push(v.id);
   }
   return valid;
 }
@@ -143,11 +239,15 @@ export function getValidCityVertices(board: BoardState, playerId: string): strin
 export function getValidRoadEdges(
   board: BoardState,
   playerId: string,
-  mustTouchVertexId?: string | null
+  mustTouchVertexId?: string | null,
+  allyIds?: Set<string>
 ): string[] {
+  const allies = allyIds || new Set([playerId]);
   const valid: string[] = [];
   for (const e of Object.values(board.edges)) {
     if (e.roadPlayerId) continue;
+    // Land roads can only be placed on edges touching land
+    if (e.isLand === false) continue;
     if (mustTouchVertexId) {
       if (e.v1 === mustTouchVertexId || e.v2 === mustTouchVertexId) {
         valid.push(e.id);
@@ -159,10 +259,42 @@ export function getValidRoadEdges(
     const connected = endpoints.some((vid) => {
       const v = board.vertices[vid];
       if (!v) return false;
-      if (v.building?.playerId === playerId) return true;
-      // Cannot continue through an opponent's settlement/city
-      if (v.building && v.building.playerId !== playerId) return false;
-      return v.adjacentEdgeIds.some((adjEid) => board.edges[adjEid]?.roadPlayerId === playerId);
+      if (v.building && allies.has(v.building.playerId)) return true;
+      // Cannot continue through an enemy settlement/city
+      if (v.building && !allies.has(v.building.playerId)) return false;
+      return v.adjacentEdgeIds.some((adjEid) => {
+        const adj = board.edges[adjEid];
+        return adj?.roadPlayerId && allies.has(adj.roadPlayerId) && adj.roadType !== 'boat';
+      });
+    });
+    if (connected) valid.push(e.id);
+  }
+  return valid;
+}
+
+export function getValidBoatEdges(
+  board: BoardState,
+  playerId: string,
+  allyIds?: Set<string>
+): string[] {
+  if (!boardHasSea(board)) return [];
+  const allies = allyIds || new Set([playerId]);
+  const valid: string[] = [];
+  for (const e of Object.values(board.edges)) {
+    if (e.roadPlayerId) continue;
+    if (!e.isWater) continue;
+
+    const endpoints = [e.v1, e.v2];
+    const connected = endpoints.some((vid) => {
+      const v = board.vertices[vid];
+      if (!v) return false;
+      if (v.building && allies.has(v.building.playerId)) return true;
+      // Cannot sail through an enemy coastal settlement/city
+      if (v.building && !allies.has(v.building.playerId)) return false;
+      return v.adjacentEdgeIds.some((adjEid) => {
+        const adj = board.edges[adjEid];
+        return adj?.roadPlayerId && allies.has(adj.roadPlayerId) && adj.roadType === 'boat';
+      });
     });
     if (connected) valid.push(e.id);
   }
@@ -249,22 +381,51 @@ export function recalculateScoresAndAwards(state: GameState) {
     p.victoryPoints = publicVp;
     p.secretVictoryPoints = secretVp;
 
-    // Official Catan rule: a player can only win the game on their own turn
+    // Official Catan rule: a player (or their team) can only win on their own turn
     const activePlayer = getCurrentPlayer(state);
-    if (
-      activePlayer &&
-      p.id === activePlayer.id &&
-      publicVp + secretVp >= state.settings.vpToWin &&
-      state.phase !== 'finished'
-    ) {
-      state.phase = 'finished';
-      state.winnerId = p.id;
-      addLog(
-        state,
-        `🏆 ${p.name} won the game with ${publicVp + secretVp} Victory Points!`,
-        'victory',
-        p
+    if (!state.settings.teamsEnabled) {
+      if (
+        activePlayer &&
+        p.id === activePlayer.id &&
+        publicVp + secretVp >= state.settings.vpToWin &&
+        state.phase !== 'finished'
+      ) {
+        state.phase = 'finished';
+        state.winnerId = p.id;
+        addLog(
+          state,
+          `🏆 ${p.name} won the game with ${publicVp + secretVp} Victory Points!`,
+          'victory',
+          p
+        );
+      }
+    }
+  }
+
+  // Teams Mode Victory Check: combined team VP reaches team target on active teammate's turn!
+  if (state.settings.teamsEnabled && state.phase !== 'finished') {
+    const activePlayer = getCurrentPlayer(state);
+    if (activePlayer?.team) {
+      const teamMembers = state.players.filter(
+        (pl) => !pl.forfeited && pl.team === activePlayer.team
       );
+      const combinedVp = teamMembers.reduce(
+        (acc, pl) => acc + pl.victoryPoints + pl.secretVictoryPoints,
+        0
+      );
+      const targetVp = getTeamVpTarget(state, activePlayer.team);
+      if (combinedVp >= targetVp) {
+        const teamMeta = TEAMS.find((t) => t.id === activePlayer.team);
+        state.phase = 'finished';
+        state.winnerId = activePlayer.id;
+        state.winnerTeam = activePlayer.team;
+        addLog(
+          state,
+          `🏆 ${teamMeta?.name || `Team ${activePlayer.team}`} (${teamMembers.map((m) => m.name).join(' & ')}) won with ${combinedVp} combined VP!`,
+          'victory',
+          activePlayer
+        );
+      }
     }
   }
 }
@@ -574,7 +735,8 @@ export function moveRobber(state: GameState, playerId: string, hexId: string): E
   for (const v of Object.values(state.board.vertices)) {
     if (v.building && v.building.playerId !== playerId && v.hexIds.includes(hexId)) {
       const victim = getPlayer(state, v.building.playerId);
-      if (!victim) continue;
+      if (!victim || victim.forfeited) continue;
+      if (state.settings.teamsEnabled && current.team && victim.team === current.team) continue;
       if (totalResources(victim.resources) === 0) continue;
       if (state.settings.friendlyRobber && victim.victoryPoints <= 2) continue;
       adjacentOwners.add(victim.id);
@@ -685,25 +847,28 @@ export function buildRoad(state: GameState, playerId: string, edgeId: string): E
   const current = getCurrentPlayer(state);
   if (current.id !== playerId) return { ok: false, error: 'Not your turn' };
   if (current.roadsLeft <= 0) return { ok: false, error: 'No roads left' };
-  if (!isFree && !hasResources(current, BUILD_COSTS.road)) {
+  if (!isFree && !hasTeamResources(state, current, BUILD_COSTS.road)) {
     return { ok: false, error: 'Not enough resources for a road' };
   }
 
-  const valid = getValidRoadEdges(state.board, playerId);
+  const allies = getAllyIds(state, playerId);
+  const valid = getValidRoadEdges(state.board, playerId, null, allies);
   if (!valid.includes(edgeId)) return { ok: false, error: 'Invalid road placement' };
 
-  if (!isFree) deductResources(current, BUILD_COSTS.road);
+  const borrowed = isFree ? [] : deductTeamResources(state, current, BUILD_COSTS.road);
   state.board.edges[edgeId].roadPlayerId = playerId;
+  state.board.edges[edgeId].roadType = 'road';
   current.roadsLeft -= 1;
 
-  addLog(state, `${current.name} built a road.`, 'build', current);
+  const borrowNote = borrowed.length > 0 ? ` (team shared: ${borrowed.join(', ')})` : '';
+  addLog(state, `${current.name} built a road${borrowNote}.`, 'build', current);
 
   if (isFree) {
     state.roadBuildingRemaining -= 1;
     if (
       state.roadBuildingRemaining <= 0 ||
       current.roadsLeft <= 0 ||
-      getValidRoadEdges(state.board, playerId).length === 0
+      getValidRoadEdges(state.board, playerId, null, allies).length === 0
     ) {
       state.roadBuildingRemaining = 0;
       state.phase = state.dice ? 'main' : 'roll';
@@ -714,24 +879,57 @@ export function buildRoad(state: GameState, playerId: string, edgeId: string): E
   return { ok: true };
 }
 
+export function buildBoat(state: GameState, playerId: string, edgeId: string): EngineResult {
+  if (!state.board) return { ok: false, error: 'Board not initialized' };
+  if (!boardHasSea(state.board)) {
+    return { ok: false, error: 'Boats are only available on island maps with water' };
+  }
+  if (state.phase !== 'main') {
+    return { ok: false, error: 'Cannot build a boat right now' };
+  }
+  const current = getCurrentPlayer(state);
+  if (current.id !== playerId) return { ok: false, error: 'Not your turn' };
+  const boatsLeft = current.boatsLeft ?? 15;
+  if (boatsLeft <= 0) return { ok: false, error: 'No boats left' };
+  if (!hasTeamResources(state, current, BUILD_COSTS.boat)) {
+    return { ok: false, error: 'Not enough resources for a boat (1 Lumber + 1 Wool)' };
+  }
+
+  const allies = getAllyIds(state, playerId);
+  const valid = getValidBoatEdges(state.board, playerId, allies);
+  if (!valid.includes(edgeId)) return { ok: false, error: 'Invalid boat placement (must be on water connected to your coast or boat)' };
+
+  const borrowed = deductTeamResources(state, current, BUILD_COSTS.boat);
+  state.board.edges[edgeId].roadPlayerId = playerId;
+  state.board.edges[edgeId].roadType = 'boat';
+  current.boatsLeft = boatsLeft - 1;
+
+  const borrowNote = borrowed.length > 0 ? ` (team shared: ${borrowed.join(', ')})` : '';
+  addLog(state, `⛵ ${current.name} launched a boat${borrowNote}!`, 'build', current);
+  recalculateScoresAndAwards(state);
+  return { ok: true };
+}
+
 export function buildSettlement(state: GameState, playerId: string, vertexId: string): EngineResult {
   if (!state.board) return { ok: false, error: 'Board not initialized' };
   if (state.phase !== 'main') return { ok: false, error: 'Cannot build right now' };
   const current = getCurrentPlayer(state);
   if (current.id !== playerId) return { ok: false, error: 'Not your turn' };
   if (current.settlementsLeft <= 0) return { ok: false, error: 'No settlements left' };
-  if (!hasResources(current, BUILD_COSTS.settlement)) {
+  if (!hasTeamResources(state, current, BUILD_COSTS.settlement)) {
     return { ok: false, error: 'Not enough resources for a settlement' };
   }
 
-  const valid = getValidSettlementVertices(state.board, playerId);
+  const allies = getAllyIds(state, playerId);
+  const valid = getValidSettlementVertices(state.board, playerId, allies);
   if (!valid.includes(vertexId)) return { ok: false, error: 'Invalid settlement placement' };
 
-  deductResources(current, BUILD_COSTS.settlement);
+  const borrowed = deductTeamResources(state, current, BUILD_COSTS.settlement);
   state.board.vertices[vertexId].building = { playerId, type: 'settlement' };
   current.settlementsLeft -= 1;
 
-  addLog(state, `${current.name} built a settlement.`, 'build', current);
+  const borrowNote = borrowed.length > 0 ? ` (team shared: ${borrowed.join(', ')})` : '';
+  addLog(state, `${current.name} built a settlement${borrowNote}.`, 'build', current);
   recalculateScoresAndAwards(state);
   return { ok: true };
 }
@@ -742,7 +940,7 @@ export function buildCity(state: GameState, playerId: string, vertexId: string):
   const current = getCurrentPlayer(state);
   if (current.id !== playerId) return { ok: false, error: 'Not your turn' };
   if (current.citiesLeft <= 0) return { ok: false, error: 'No cities left' };
-  if (!hasResources(current, BUILD_COSTS.city)) {
+  if (!hasTeamResources(state, current, BUILD_COSTS.city)) {
     return { ok: false, error: 'Not enough resources for a city' };
   }
 
@@ -751,12 +949,13 @@ export function buildCity(state: GameState, playerId: string, vertexId: string):
     return { ok: false, error: 'Must upgrade one of your settlements' };
   }
 
-  deductResources(current, BUILD_COSTS.city);
+  const borrowed = deductTeamResources(state, current, BUILD_COSTS.city);
   v.building.type = 'city';
   current.citiesLeft -= 1;
   current.settlementsLeft += 1;
 
-  addLog(state, `${current.name} upgraded a settlement to a City!`, 'build', current);
+  const borrowNote = borrowed.length > 0 ? ` (team shared: ${borrowed.join(', ')})` : '';
+  addLog(state, `${current.name} upgraded a settlement to a City${borrowNote}!`, 'build', current);
   recalculateScoresAndAwards(state);
   return { ok: true };
 }
@@ -770,11 +969,11 @@ export function buyDevCard(
   const current = getCurrentPlayer(state);
   if (current.id !== playerId) return { ok: false, error: 'Not your turn' };
   if (deck.length === 0) return { ok: false, error: 'Development card deck is empty' };
-  if (!hasResources(current, BUILD_COSTS.dev_card)) {
+  if (!hasTeamResources(state, current, BUILD_COSTS.dev_card)) {
     return { ok: false, error: 'Not enough resources for a development card' };
   }
 
-  deductResources(current, BUILD_COSTS.dev_card);
+  const borrowed = deductTeamResources(state, current, BUILD_COSTS.dev_card);
   const type = deck.pop()!;
   state.devCardDeckCount = deck.length;
   current.devCards.push({
@@ -784,8 +983,51 @@ export function buyDevCard(
     played: false,
   });
 
-  addLog(state, `${current.name} bought a Development Card.`, 'dev', current);
+  const borrowNote = borrowed.length > 0 ? ` (team shared: ${borrowed.join(', ')})` : '';
+  addLog(state, `${current.name} bought a Development Card${borrowNote}.`, 'dev', current);
   recalculateScoresAndAwards(state);
+  return { ok: true };
+}
+
+/** Direct free resource transfer to a teammate in Teams Mode */
+export function shareResourcesWithTeammate(
+  state: GameState,
+  fromPlayerId: string,
+  toPlayerId: string,
+  cards: Partial<ResourceMap>
+): EngineResult {
+  if (!state.settings.teamsEnabled) {
+    return { ok: false, error: 'Teams mode is not enabled' };
+  }
+  if (state.phase === 'lobby' || state.phase === 'finished') {
+    return { ok: false, error: 'Cannot share resources right now' };
+  }
+  const from = getPlayer(state, fromPlayerId);
+  const to = getPlayer(state, toPlayerId);
+  if (!from || !to) return { ok: false, error: 'Player not found' };
+  if (from.id === to.id) return { ok: false, error: 'Cannot share with yourself' };
+  if (!from.team || from.team !== to.team) {
+    return { ok: false, error: 'You can only share resources with your teammate' };
+  }
+  if (to.forfeited) return { ok: false, error: 'That teammate has forfeited' };
+
+  const clean = emptyResources();
+  let count = 0;
+  for (const r of RESOURCES) {
+    const amt = Math.max(0, Math.floor(cards[r] || 0));
+    if (amt > from.resources[r]) {
+      return { ok: false, error: `Not enough ${r} to share` };
+    }
+    clean[r] = amt;
+    count += amt;
+  }
+  if (count === 0) return { ok: false, error: 'Select at least 1 resource to share' };
+
+  deductResources(from, clean);
+  addResources(to, clean);
+
+  const parts = RESOURCES.filter((r) => clean[r] > 0).map((r) => `${clean[r]} ${r}`);
+  addLog(state, `🤝 ${from.name} shared ${parts.join(', ')} with teammate ${to.name}!`, 'trade', from);
   return { ok: true };
 }
 

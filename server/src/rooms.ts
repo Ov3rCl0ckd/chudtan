@@ -15,10 +15,13 @@ import {
   ResourceType,
   RoomSettings,
   RoomSummary,
+  TEAMS,
+  TeamId,
   acceptTradeOffer,
   addLog,
   bankTrade,
   bankTradeBundle,
+  buildBoat,
   buildCity,
   buildRoad,
   buildSettlement,
@@ -43,6 +46,7 @@ import {
   playDevCard,
   rollDice,
   sanitizeStateForPlayer,
+  shareResourcesWithTeammate,
   shuffle,
   stealFromPlayer,
   totalResources,
@@ -139,6 +143,7 @@ export class RoomManager {
       settlementsLeft: 5,
       citiesLeft: 4,
       roadsLeft: 15,
+      boatsLeft: 15,
       longestRoadLength: 0,
       hasLongestRoad: false,
       hasLargestArmy: false,
@@ -402,10 +407,12 @@ export class RoomManager {
           balancedDice: false,
           goldTiles: mapId === 'gold_rush',
           largeMap: false,
+          teamsEnabled: false,
           discardLimit: mapDef.maxPlayers > 4 ? 9 : 7,
         };
 
         const hostPlayer = this.createPlayer(playerId, name, 'red', false, avatarUrl);
+        hostPlayer.team = 'A';
         const state: GameState = {
           roomId: `room_${Date.now()}`,
           roomCode,
@@ -532,6 +539,7 @@ export class RoomManager {
             false,
             payload.avatarUrl
           );
+          p.team = room.state.players.length % 2 === 0 ? 'A' : 'B';
           room.state.players.push(p);
           addLog(room.state, `${payload.name} joined the room.`, 'system', p);
         }
@@ -556,6 +564,11 @@ export class RoomManager {
         next.maxPlayers = Math.min(8, Math.max(room.state.players.length, def.maxPlayers));
         next.vpToWin = def.defaultVpToWin;
         next.discardLimit = next.maxPlayers > 4 ? 9 : 7;
+      }
+      if (partial.teamsEnabled) {
+        room.state.players.forEach((p, idx) => {
+          if (!p.team) p.team = idx % 2 === 0 ? 'A' : 'B';
+        });
       }
       room.state.settings = next;
       this.broadcastState(room);
@@ -590,6 +603,20 @@ export class RoomManager {
       }
     );
 
+    socket.on('change_team', (payload: { playerId?: string; team: TeamId }) => {
+      const room = getRoom();
+      if (!room || !currentPlayerId || room.state.phase !== 'lobby') return;
+      if (!TEAMS.some((t) => t.id === payload.team)) return;
+      const targetId = payload.playerId || currentPlayerId;
+      // Players can change their own team; Host can change anyone's team (including bots)
+      if (targetId !== currentPlayerId && room.state.hostId !== currentPlayerId) return;
+      const p = room.state.players.find((pl) => pl.id === targetId);
+      if (p) {
+        p.team = payload.team;
+        this.broadcastState(room);
+      }
+    });
+
     socket.on('add_bot', () => {
       const room = getRoom();
       if (!room || !currentPlayerId) return;
@@ -604,6 +631,7 @@ export class RoomManager {
       const botId = `bot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const color = this.nextAvailableColor(room.state);
       const bot = this.createPlayer(botId, botName, color, true);
+      bot.team = room.state.players.length % 2 === 0 ? 'A' : 'B';
       room.state.players.push(bot);
       addLog(room.state, `${botName} (AI) joined the table.`, 'system', bot);
       this.broadcastState(room);
@@ -641,6 +669,7 @@ export class RoomManager {
       room.state.diceHistory = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0 };
       room.state.totalRolls = 0;
       room.state.winnerId = null;
+      room.state.winnerTeam = null;
       room.recorded = false;
 
       const mapName = MAP_DEFINITIONS[room.state.settings.mapId].name;
@@ -708,6 +737,7 @@ export class RoomManager {
         p.settlementsLeft = 5;
         p.citiesLeft = 4;
         p.roadsLeft = 15;
+        p.boatsLeft = 15;
         p.longestRoadLength = 0;
         p.hasLongestRoad = false;
         p.hasLargestArmy = false;
@@ -718,6 +748,7 @@ export class RoomManager {
       room.state.phase = 'lobby';
       room.state.board = null;
       room.state.winnerId = null;
+      room.state.winnerTeam = null;
       room.state.activeTrades = [];
       room.state.dice = null;
       room.state.diceHistory = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0, 12: 0 };
@@ -774,6 +805,14 @@ export class RoomManager {
     );
     socket.on('build_road', (edgeId: string) =>
       runAction((r, pid) => buildRoad(r.state, pid, edgeId))
+    );
+    socket.on('build_boat', (edgeId: string) =>
+      runAction((r, pid) => buildBoat(r.state, pid, edgeId))
+    );
+    socket.on('share_team_resources', (payload: { toPlayerId: string; cards: Partial<ResourceMap> }) =>
+      runAction((r, pid) =>
+        shareResourcesWithTeammate(r.state, pid, payload.toPlayerId, payload.cards)
+      )
     );
     socket.on('build_settlement', (vertexId: string) =>
       runAction((r, pid) => buildSettlement(r.state, pid, vertexId))
