@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import {
+  CITY_STYLES,
+  CityStyle,
   GameState,
+  HOUSE_STYLES,
+  HouseStyle,
   MAP_DEFINITIONS,
   MAP_LIST,
   MapId,
@@ -37,6 +41,7 @@ import {
 import { isRunningInDiscord } from '../lib/socket';
 import { MapPreviewSVG } from './MapPreviewSVG';
 import { ResourceIcon } from './ResourceIcon';
+import { CityPieceSVG, HousePieceSVG } from './BuildingPieceSVG';
 
 const COUNTRY_MAPS = new Set<MapId>(['usa', 'canada', 'japan', 'italy', 'uk']);
 
@@ -51,6 +56,7 @@ interface LobbyProps {
   onLeaveRoom: () => void;
   onUpdateSettings: (settings: Partial<RoomSettings>) => void;
   onChangeColor: (color: PlayerColor) => void;
+  onChangeStyles: (styles: { houseStyle?: HouseStyle; cityStyle?: CityStyle }) => void;
   onAddBot: () => void;
   onRemovePlayer: (playerId: string) => void;
   onToggleReady: () => void;
@@ -71,6 +77,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onLeaveRoom,
   onUpdateSettings,
   onChangeColor,
+  onChangeStyles,
   onAddBot,
   onRemovePlayer,
   onToggleReady,
@@ -265,6 +272,70 @@ export const Lobby: React.FC<LobbyProps> = ({
                               style={{ backgroundColor: PLAYER_COLOR_HEX[c].fill }}
                               title={c}
                             />
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Custom Settlement (House) Style Picker */}
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-2">
+                        House Style
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {HOUSE_STYLES.map((hs) => {
+                          const active = (me.houseStyle || 'classic') === hs.id;
+                          return (
+                            <button
+                              key={hs.id}
+                              type="button"
+                              onClick={() => onChangeStyles({ houseStyle: hs.id })}
+                              className={`p-1.5 border-2 flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                                active
+                                  ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+                                  : 'bg-[#222836] border-amber-700/30 text-stone-300 hover:border-amber-500/60'
+                              }`}
+                              title={hs.label}
+                            >
+                              <svg viewBox="-22 -24 44 40" className="w-8 h-7">
+                                <HousePieceSVG color={me.color} style={hs.id} />
+                              </svg>
+                              <span className="text-[10px] font-bold leading-none truncate w-full text-center">
+                                {hs.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Custom City Style Picker */}
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-2">
+                        City Style
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {CITY_STYLES.map((cs) => {
+                          const active = (me.cityStyle || 'castle') === cs.id;
+                          return (
+                            <button
+                              key={cs.id}
+                              type="button"
+                              onClick={() => onChangeStyles({ cityStyle: cs.id })}
+                              className={`p-1.5 border-2 flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                                active
+                                  ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+                                  : 'bg-[#222836] border-amber-700/30 text-stone-300 hover:border-amber-500/60'
+                              }`}
+                              title={cs.label}
+                            >
+                              <svg viewBox="-24 -30 48 48" className="w-8 h-8">
+                                <CityPieceSVG color={me.color} style={cs.id} />
+                              </svg>
+                              <span className="text-[10px] font-bold leading-none truncate w-full text-center">
+                                {cs.label}
+                              </span>
+                            </button>
                           );
                         })}
                       </div>

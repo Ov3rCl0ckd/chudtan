@@ -15,6 +15,7 @@ import {
 } from '@catan/shared';
 import { NUMBER_PIPS } from '../lib/uiHelpers';
 import { getMapTheme } from '../lib/mapThemes';
+import { CityPieceSVG, HousePieceSVG } from './BuildingPieceSVG';
 
 export type BuildMode = 'none' | 'road' | 'settlement' | 'city';
 
@@ -1154,47 +1155,17 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                 className={isValid ? 'cursor-pointer' : building ? 'cursor-default' : ''}
                 shapeRendering="crispEdges"
               >
-                {/* 16-Bit Pixel Settlement House */}
+                {/* 16-Bit Pixel Settlement House (Custom Player Style!) */}
                 {owner && building?.type === 'settlement' && (
                   <g transform={`translate(${vertex.x}, ${vertex.y})`} filter="url(#pixelShadow)">
-                    {/* Outline */}
-                    <rect x="-14" y="-4" width="28" height="17" fill="#0c0a09" />
-                    <rect x="-10" y="-10" width="20" height="6" fill="#0c0a09" />
-                    <rect x="-6" y="-15" width="12" height="5" fill="#0c0a09" />
-                    {/* Chimney */}
-                    <rect x="6" y="-15" width="5" height="8" fill="#57534e" />
-                    {/* House Body */}
-                    <rect x="-11" y="-2" width="22" height="12" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    {/* Stepped Roof */}
-                    <rect x="-12" y="-5" width="24" height="4" fill="#ffffff" opacity={0.25} />
-                    <rect x="-8" y="-9" width="16" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    <rect x="-4" y="-13" width="8" height="4" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    {/* Pixel Door & Window */}
-                    <rect x="-2" y="3" width="5" height="7" fill="#451a03" />
-                    <rect x="-8" y="1" width="4" height="4" fill="#fef08a" />
+                    <HousePieceSVG color={owner.color} style={owner.houseStyle} />
                   </g>
                 )}
 
-                {/* 16-Bit Pixel City Castle */}
+                {/* 16-Bit Pixel City (Custom Player Style!) */}
                 {owner && building?.type === 'city' && (
                   <g transform={`translate(${vertex.x}, ${vertex.y})`} filter="url(#pixelShadow)">
-                    {/* Castle black silhouette */}
-                    <rect x="-18" y="-6" width="36" height="20" fill="#0c0a09" />
-                    <rect x="-4" y="-20" width="22" height="16" fill="#0c0a09" />
-                    {/* Main Keep */}
-                    <rect x="-15" y="-3" width="30" height="14" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    {/* Tall Tower */}
-                    <rect x="-1" y="-17" width="16" height="28" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    {/* Battlements */}
-                    <rect x="-16" y="-8" width="5" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    <rect x="-8" y="-8" width="5" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    <rect x="-2" y="-21" width="5" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    <rect x="5" y="-21" width="5" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    <rect x="12" y="-21" width="5" height="5" fill={PLAYER_COLOR_HEX[owner.color].fill} />
-                    {/* Glowing Pixel Windows & Gate */}
-                    <rect x="-11" y="1" width="5" height="6" fill="#fef08a" />
-                    <rect x="4" y="-12" width="5" height="6" fill="#fef08a" />
-                    <rect x="4" y="2" width="6" height="9" fill="#292524" />
+                    <CityPieceSVG color={owner.color} style={owner.cityStyle} />
                   </g>
                 )}
 
