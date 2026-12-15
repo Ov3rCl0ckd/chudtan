@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BUILD_COSTS,
   DevCardType,
+  DrawStroke,
   GameState,
   MAP_DEFINITIONS,
   MatchRecord,
@@ -9,6 +10,7 @@ import {
   RESOURCES,
   ResourceMap,
   ResourceType,
+  emptyResources,
   hasResources,
   totalResources,
 } from '@catan/shared';
@@ -79,6 +81,9 @@ interface GameViewProps {
   onCancelTrade: (tradeId: string) => void;
   onEndTurn: () => void;
   onConvertWildcard: (resource: ResourceType) => void;
+  drawStrokes?: DrawStroke[];
+  onDrawStroke?: (stroke: { id: string; color: string; points: Array<{ x: number; y: number }> }) => void;
+  onClearDrawings?: () => void;
   onSendChat: (text: string) => void;
   onRematch: () => void;
   onLeave: () => void;
@@ -197,6 +202,9 @@ export const GameView: React.FC<GameViewProps> = ({
   onCancelTrade,
   onEndTurn,
   onConvertWildcard,
+  drawStrokes = [],
+  onDrawStroke,
+  onClearDrawings,
   onSendChat,
   onRematch,
   onLeave,
@@ -213,7 +221,12 @@ export const GameView: React.FC<GameViewProps> = ({
   } | null>(null);
   const [devModal, setDevModal] = useState<null | 'year_of_plenty' | 'monopoly'>(null);
   const [wildcardPickerOpen, setWildcardPickerOpen] = useState(false);
+  const [hoveredDevType, setHoveredDevType] = useState<DevCardType | null>(null);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [confirmEndTurnOpen, setConfirmEndTurnOpen] = useState(false);
+  const [penMode, setPenMode] = useState(false);
+  const [robbedAlert, setRobbedAlert] = useState<{ id: string; message: string; thiefName: string } | null>(null);
+  const lastRobberyIdRef = useRef<string | null>(state.lastRobbery?.id || null);
   const [showDiceStats, setShowDiceStats] = useState(false);
   const [muted, setMuted] = useState(() => sound.isMuted());
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -318,26 +331,47 @@ export const GameView: React.FC<GameViewProps> = ({
     prevTradeIdsRef.current = new Set(state.activeTrades.map((t) => t.id));
   }, [state.activeTrades, myPlayerId]);
 
-  // 6. Keyboard Shortcuts: Space = Roll Dice / End Turn, M = Mute/Unmute
+  // 6. Dramatic "YOU GOT ROBBED!" alert + screen shake + red vignette when you are the victim
+  useEffect(() => {
+    const rob = state.lastRobbery;
+    if (!rob || rob.id === lastRobberyIdRef.current) return;
+    lastRobberyIdRef.current = rob.id;
+    if (!isSpectator && rob.victimId === myPlayerId) {
+      sound.playRobber();
+      setRobbedAlert({ id: rob.id, message: rob.message, thiefName: rob.thiefName });
+      const t = setTimeout(() => {
+        setRobbedAlert((cur) => (cur?.id === rob.id ? null : cur));
+      }, 5000);
+      return () => clearTimeout(t);
+    }
+  }, [state.lastRobbery, myPlayerId, isSpectator]);
+
+  // 7. Keyboard Shortcuts: Space = Roll Dice / End Turn (with warning), M = Mute/Unmute
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'KeyM') {
         setMuted(sound.toggleMute());
-      } else if (e.code === 'Space' && isMyTurn && !tradeOpen && !devModal && !wildcardPickerOpen) {
+      } else if (confirmEndTurnOpen && e.code === 'Enter') {
+        e.preventDefault();
+        setConfirmEndTurnOpen(false);
+        onEndTurn();
+      } else if (confirmEndTurnOpen && e.code === 'Escape') {
+        setConfirmEndTurnOpen(false);
+      } else if (e.code === 'Space' && isMyTurn && !tradeOpen && !devModal && !wildcardPickerOpen && !confirmEndTurnOpen) {
         if (state.phase === 'roll') {
           e.preventDefault();
           onRollDice();
         } else if (state.phase === 'main') {
           e.preventDefault();
-          onEndTurn();
+          setConfirmEndTurnOpen(true);
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMyTurn, state.phase, tradeOpen, devModal, wildcardPickerOpen, onRollDice, onEndTurn]);
+  }, [isMyTurn, state.phase, tradeOpen, devModal, wildcardPickerOpen, confirmEndTurnOpen, onRollDice, onEndTurn]);
 
   useEffect(() => {
     setBuildMode('none');
@@ -689,15 +723,45 @@ export const GameView: React.FC<GameViewProps> = ({
         </div>
 
         {/* Full-Height Interactive Hex Board */}
-        <div className="flex-1 relative min-h-0">
+        <div className={`flex-1 relative min-h-0 ${robbedAlert ? 'anim-screen-shake' : ''}`}>
           <BoardSVG
             state={state}
             myPlayerId={myPlayerId}
             buildMode={buildMode}
+            drawStrokes={drawStrokes}
+            penMode={penMode}
+            penColor={PLAYER_COLOR_HEX[me.color]?.fill || '#fde047'}
+            onTogglePen={() => setPenMode((p) => !p)}
+            onDrawStroke={onDrawStroke}
+            onClearDrawings={onClearDrawings}
             onVertexClick={handleVertexClick}
             onEdgeClick={handleEdgeClick}
             onHexClick={onMoveRobber}
           />
+
+          {/* Dramatic Crimson Vignette + Huge Alert when YOU get robbed! */}
+          {robbedAlert && (
+            <>
+              <div
+                key={`vig_${robbedAlert.id}`}
+                className="anim-robbed-vignette pointer-events-none fixed inset-0 z-40"
+                style={{
+                  boxShadow: 'inset 0 0 110px 32px rgba(220, 38, 38, 0.85)',
+                }}
+              />
+              <div
+                key={`robbox_${robbedAlert.id}`}
+                className="anim-banner-pop pixel-panel pointer-events-none fixed top-28 left-1/2 z-50 px-7 py-4 bg-rose-700 border-4 border-rose-200 text-white text-center shadow-2xl max-w-[90vw]"
+              >
+                <div className="text-lg md:text-xl font-black tracking-wider uppercase text-amber-200">
+                  🚨 YOU GOT ROBBED! 🚨
+                </div>
+                <div className="text-sm md:text-base font-bold mt-1 text-white">
+                  {robbedAlert.message}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Animated Event Banner (Steal / Trade / 7-Robber / Longest Road & Largest Army) */}
           {eventBanner && (
@@ -1040,11 +1104,11 @@ export const GameView: React.FC<GameViewProps> = ({
             </div>
           )}
 
-          {/* Bottom-Left Horizontal HUD Dock: Resource Hand + Dev Cards + Actions (single row, never overlaps Trade/Robber popups!) */}
+          {/* Bottom-Left Horizontal HUD Dock: Resource Hand + Dev Cards + Actions (no overflow clipping so popups never scroll!) */}
           {!isSpectator && (
           <div className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[calc(100%-24px)]">
             <div
-              className="pixel-panel pointer-events-auto flex flex-nowrap items-center gap-2 border-2 p-2 overflow-x-auto"
+              className="pixel-panel pointer-events-auto flex flex-nowrap items-center gap-2 border-2 p-2 overflow-visible"
               style={{
                 backgroundColor: mapTheme.panelBg,
                 borderColor: mapTheme.borderColor,
@@ -1057,29 +1121,51 @@ export const GameView: React.FC<GameViewProps> = ({
                   const theme = CARD_THEMES[r];
                   const delta = resourceDeltas[r];
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={r}
-                      className={`pixel-card relative w-[56px] h-[76px] ${theme.face} border-2 ${theme.ring} flex flex-col items-center transition-transform hover:-translate-y-1 ${
-                        count === 0 ? 'opacity-50 grayscale-[45%]' : ''
-                      } ${
+                      onClick={() => {
+                        if (state.phase !== 'main') return;
+                        const initOff = emptyResources();
+                        const initReq = emptyResources();
+                        if (count > 0) {
+                          initOff[r] = 1;
+                        } else {
+                          initReq[r] = 1;
+                        }
+                        setCounterDraft({
+                          offering: initOff,
+                          requesting: initReq,
+                          toPlayerId: '',
+                          toPlayerName: '',
+                        });
+                        setTradeOpen(true);
+                      }}
+                      className={`pixel-card relative w-[56px] h-[76px] ${theme.face} border-2 ${theme.ring} flex flex-col items-center transition-transform hover:-translate-y-1.5 ${
+                        state.phase === 'main' ? 'cursor-pointer' : 'cursor-default'
+                      } ${count === 0 ? 'opacity-55 grayscale-[45%]' : ''} ${
                         delta
                           ? delta.amount > 0
-                            ? 'anim-card-hop ring-2 ring-emerald-400'
-                            : 'anim-card-shake ring-2 ring-rose-400'
+                            ? 'anim-card-hop ring-4 ring-emerald-300 shadow-[0_0_22px_rgba(52,211,153,0.9)] z-30'
+                            : 'anim-card-shake ring-4 ring-rose-500 shadow-[0_0_22px_rgba(244,63,94,0.9)] z-30'
                           : ''
                       }`}
-                      title={`${RESOURCE_META[r].label}: ${count}`}
+                      title={
+                        state.phase === 'main'
+                          ? `${RESOURCE_META[r].label}: ${count} — Click to open Trade`
+                          : `${RESOURCE_META[r].label}: ${count}`
+                      }
                     >
                       {delta && (
                         <span
                           key={delta.key}
-                          className={`anim-float-up pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 px-1.5 py-0.5 text-xs font-black border-2 z-50 whitespace-nowrap ${
+                          className={`anim-float-up pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 text-base font-black border-2 z-50 whitespace-nowrap shadow-2xl ${
                             delta.amount > 0
-                              ? 'bg-emerald-500 border-emerald-200 text-stone-950'
-                              : 'bg-rose-600 border-rose-200 text-white'
+                              ? 'bg-emerald-400 border-white text-stone-950'
+                              : 'bg-rose-600 border-rose-100 text-white'
                           }`}
                         >
-                          {delta.amount > 0 ? `+${delta.amount}` : delta.amount}
+                          {delta.amount > 0 ? `+${delta.amount} ${RESOURCE_META[r].label}` : delta.amount}
                         </span>
                       )}
                       <div
@@ -1095,79 +1181,42 @@ export const GameView: React.FC<GameViewProps> = ({
                       >
                         {count}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
 
-                {/* ANY (?) Wildcard Resource Card — everyone starts with 1! Click to turn into any resource */}
-                <div className="relative">
-                  {wildcardPickerOpen && (me.wildcards || 0) > 0 && (
-                    <div
-                      className="pixel-panel absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2.5 border-2 z-50 w-[236px] shadow-2xl"
-                      style={{
-                        backgroundColor: mapTheme.panelBg,
-                        borderColor: '#fbbf24',
-                      }}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-amber-200 uppercase">
-                          Use ANY (?) Card →
-                        </span>
-                        <button
-                          onClick={() => setWildcardPickerOpen(false)}
-                          className="text-stone-400 hover:text-white text-xs font-bold cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-5 gap-1">
-                        {RESOURCES.map((r) => (
-                          <button
-                            key={r}
-                            onClick={() => {
-                              onConvertWildcard(r);
-                              setWildcardPickerOpen(false);
-                            }}
-                            className="pixel-btn p-1.5 bg-[#222836] hover:bg-amber-500/30 border-2 border-amber-500/50 flex flex-col items-center cursor-pointer"
-                            title={`Convert 1 Any card into 1 ${RESOURCE_META[r].label}`}
-                          >
-                            <ResourceIcon type={r} className="w-6 h-6" />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    disabled={(me.wildcards || 0) <= 0}
-                    onClick={() => setWildcardPickerOpen((o) => !o)}
-                    className={`pixel-card relative w-[54px] h-[76px] bg-[#fef3c7] border-2 border-amber-500 flex flex-col items-center transition-transform ${
-                      (me.wildcards || 0) > 0
-                        ? 'hover:-translate-y-1 ring-2 ring-amber-300/80 cursor-pointer'
-                        : 'opacity-45 grayscale-[50%] cursor-default'
-                    }`}
-                    title={
-                      (me.wildcards || 0) > 0
-                        ? 'ANY Wildcard — Click to convert into Lumber, Brick, Wool, Grain, or Ore!'
-                        : 'ANY Wildcard (0 left)'
-                    }
-                  >
-                    <div className="w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-white bg-amber-600 leading-none">
-                      Any
-                    </div>
-                    <div className="flex-1 w-full flex items-center justify-center">
-                      <span className="text-2xl font-bold text-amber-700 leading-none">?</span>
-                    </div>
-                    <div className="w-full py-0.5 text-center text-sm font-bold leading-none bg-amber-700 text-amber-50">
-                      {me.wildcards || 0}
-                    </div>
-                  </button>
-                </div>
+                {/* ANY (?) Wildcard Resource Card — picker opens cleanly as fixed overlay above dock (no scrollbar!) */}
+                <button
+                  type="button"
+                  disabled={(me.wildcards || 0) <= 0}
+                  onClick={() => setWildcardPickerOpen((o) => !o)}
+                  className={`pixel-card relative w-[54px] h-[76px] bg-[#fef3c7] border-2 border-amber-500 flex flex-col items-center transition-transform ${
+                    (me.wildcards || 0) > 0
+                      ? 'hover:-translate-y-1.5 ring-2 ring-amber-300/80 cursor-pointer'
+                      : 'opacity-45 grayscale-[50%] cursor-default'
+                  }`}
+                  title={
+                    (me.wildcards || 0) > 0
+                      ? 'ANY Wildcard — Click to convert into Lumber, Brick, Wool, Grain, or Ore!'
+                      : 'ANY Wildcard (0 left)'
+                  }
+                >
+                  <div className="w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-white bg-amber-600 leading-none">
+                    Any
+                  </div>
+                  <div className="flex-1 w-full flex items-center justify-center">
+                    <span className="text-2xl font-bold text-amber-700 leading-none">?</span>
+                  </div>
+                  <div className="w-full py-0.5 text-center text-sm font-bold leading-none bg-amber-700 text-amber-50">
+                    {me.wildcards || 0}
+                  </div>
+                </button>
 
-                {/* Owned Dev Cards inline in the horizontal row (or 0-Dev slot) */}
+                {/* Owned Dev Cards inline in the horizontal row (hovering sets hoveredDevType for crisp fixed detail card!) */}
                 {unplayedDevCards.length === 0 ? (
                   <div
                     className="pixel-card relative w-[54px] h-[76px] bg-[#222836]/70 border-2 border-stone-600/60 flex flex-col items-center opacity-55"
-                    title="No Development Cards yet"
+                    title="No Development Cards yet — buy one for 1 Wool, 1 Grain, 1 Ore"
                   >
                     <div className="w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-stone-300 bg-stone-700 leading-none">
                       Dev
@@ -1196,77 +1245,46 @@ export const GameView: React.FC<GameViewProps> = ({
                           (state.phase === 'roll' && type === 'knight'));
 
                       return (
-                        <div key={type} className="relative group">
-                          {/* Hover pop-up opens UPWARD above the bottom-left dock */}
+                        <button
+                          key={type}
+                          type="button"
+                          onMouseEnter={() => setHoveredDevType(type)}
+                          onMouseLeave={() => setHoveredDevType((cur) => (cur === type ? null : cur))}
+                          onClick={() => {
+                            if (!playable) return;
+                            setHoveredDevType(null);
+                            if (type === 'year_of_plenty' || type === 'monopoly') {
+                              setDevModal(type);
+                            } else if (type === 'knight' || type === 'road_building') {
+                              onPlayDevCard(type);
+                            }
+                          }}
+                          className={`pixel-card relative w-[54px] h-[76px] ${meta.face} border-2 ${meta.ring} flex flex-col items-center transition-transform ${
+                            playable
+                              ? 'hover:-translate-y-1.5 ring-2 ring-amber-300 cursor-pointer'
+                              : 'cursor-help opacity-90 hover:-translate-y-1'
+                          }`}
+                        >
                           <div
-                            className="pixel-panel pointer-events-none hidden group-hover:block absolute bottom-full left-0 mb-2 w-60 p-3 border-2 z-50 text-left shadow-2xl"
-                            style={{
-                              backgroundColor: mapTheme.panelBg,
-                              borderColor: mapTheme.accentHex,
-                            }}
+                            className={`w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-white truncate px-0.5 leading-none ${meta.header}`}
                           >
-                            <div className="flex items-center gap-2 mb-1.5">
-                              <img
-                                src={meta.png}
-                                alt={meta.label}
-                                className="w-6 h-6 object-contain"
-                                style={{ imageRendering: 'pixelated' }}
-                              />
-                              <span className="text-sm font-bold text-amber-200 uppercase tracking-wide">
-                                {meta.label}
-                              </span>
-                            </div>
-                            <p className="text-xs leading-snug text-stone-200">{meta.desc}</p>
-                            <div className="mt-2 pt-1.5 border-t border-white/10 text-xs font-bold">
-                              {type === 'victory_point' ? (
-                                <span className="text-amber-300">⭐ Automatic +1 VP</span>
-                              ) : playable ? (
-                                <span className="text-emerald-300">▶ Click card to play now!</span>
-                              ) : (
-                                <span className="text-stone-400">
-                                  ⏳ Playable on your next turn
-                                </span>
-                              )}
-                            </div>
+                            {meta.shortLabel}
                           </div>
-
-                          <button
-                            disabled={!playable}
-                            onClick={() => {
-                              if (!playable) return;
-                              if (type === 'year_of_plenty' || type === 'monopoly') {
-                                setDevModal(type);
-                              } else if (type === 'knight' || type === 'road_building') {
-                                onPlayDevCard(type);
-                              }
-                            }}
-                            className={`pixel-card relative w-[54px] h-[76px] ${meta.face} border-2 ${meta.ring} flex flex-col items-center transition-transform ${
-                              playable
-                                ? 'hover:-translate-y-1 ring-2 ring-amber-300 cursor-pointer'
-                                : 'cursor-default opacity-90'
-                            }`}
+                          <div className="flex-1 w-full flex items-center justify-center p-0.5">
+                            <img
+                              src={meta.png}
+                              alt={meta.label}
+                              draggable={false}
+                              className="w-8 h-8 object-contain"
+                              style={{ imageRendering: 'pixelated' }}
+                            />
+                          </div>
+                          <div
+                            className={`w-full py-0.5 text-center text-sm font-bold leading-none ${meta.countBg}`}
                           >
-                            <div
-                              className={`w-full py-0.5 text-center text-[10px] font-bold uppercase tracking-wide text-white truncate px-0.5 leading-none ${meta.header}`}
-                            >
-                              {meta.shortLabel}
-                            </div>
-                            <div className="flex-1 w-full flex items-center justify-center p-0.5">
-                              <img
-                                src={meta.png}
-                                alt={meta.label}
-                                draggable={false}
-                                className="w-8 h-8 object-contain"
-                                style={{ imageRendering: 'pixelated' }}
-                              />
-                            </div>
-                            <div
-                              className={`w-full py-0.5 text-center text-sm font-bold leading-none ${meta.countBg}`}
-                            >
-                              {playable ? `▶${cardsOfType.length}` : cardsOfType.length}
-                            </div>
-                          </button>
-                        </div>
+                            {playable ? `▶${cardsOfType.length}` : cardsOfType.length}
+                          </div>
+                        </button>
                       );
                     })
                 )}
@@ -1394,7 +1412,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       </button>
 
                       <button
-                        onClick={onEndTurn}
+                        onClick={() => setConfirmEndTurnOpen(true)}
                         className="pixel-btn px-3.5 py-3.5 bg-emerald-500 border-2 border-emerald-200 text-stone-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <SkipForward className="w-4 h-4" />
@@ -1636,6 +1654,143 @@ export const GameView: React.FC<GameViewProps> = ({
         onPlayYearOfPlenty={(r1, r2) => onPlayDevCard('year_of_plenty', { r1, r2 })}
         onPlayMonopoly={(resource) => onPlayDevCard('monopoly', { resource })}
       />
+
+      {/* Fixed ANY (?) Wildcard Picker — renders cleanly above dock with ZERO scrollbar! */}
+      {wildcardPickerOpen && !isSpectator && (me.wildcards || 0) > 0 && (
+        <div
+          className="pixel-panel fixed bottom-[108px] left-3 z-50 p-3 border-2 w-[280px] shadow-2xl"
+          style={{
+            backgroundColor: mapTheme.panelBg,
+            borderColor: '#fbbf24',
+          }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-black text-amber-200 uppercase">
+              Use ANY (?) Card → Pick Resource
+            </span>
+            <button
+              onClick={() => setWildcardPickerOpen(false)}
+              className="text-stone-400 hover:text-white text-xs font-bold cursor-pointer px-1"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {RESOURCES.map((r) => (
+              <button
+                key={r}
+                onClick={() => {
+                  onConvertWildcard(r);
+                  setWildcardPickerOpen(false);
+                }}
+                className="pixel-btn p-1.5 bg-[#222836] hover:bg-amber-500/30 border-2 border-amber-500/60 flex flex-col items-center cursor-pointer"
+                title={`Convert 1 Any card into 1 ${RESOURCE_META[r].label}`}
+              >
+                <ResourceIcon type={r} className="w-7 h-7" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Fixed Dev Card Hover Detail Card — always visible cleanly above dock! */}
+      {hoveredDevType && !isSpectator && (() => {
+        const meta = DEV_CARD_META[hoveredDevType];
+        const cardsOfType = unplayedDevCards.filter((c) => c.type === hoveredDevType);
+        const playable =
+          hoveredDevType !== 'victory_point' &&
+          isMyTurn &&
+          !state.playedDevCardThisTurn &&
+          cardsOfType.some((c) => c.boughtTurn < state.turnNumber) &&
+          (state.phase === 'main' || (state.phase === 'roll' && hoveredDevType === 'knight'));
+        return (
+          <div
+            className="pixel-panel pointer-events-none fixed bottom-[108px] left-3 z-50 w-[300px] p-3.5 border-2 shadow-2xl"
+            style={{
+              backgroundColor: mapTheme.panelBg,
+              borderColor: mapTheme.accentHex,
+            }}
+          >
+            <div className="flex items-center gap-2.5 mb-2">
+              <img
+                src={meta.png}
+                alt={meta.label}
+                className="w-8 h-8 object-contain"
+                style={{ imageRendering: 'pixelated' }}
+              />
+              <div>
+                <div className="text-sm font-black text-amber-200 uppercase tracking-wide">
+                  {meta.label} (×{cardsOfType.length})
+                </div>
+                <div className="text-xs font-bold">
+                  {hoveredDevType === 'victory_point' ? (
+                    <span className="text-amber-300">⭐ Automatic +1 Secret VP</span>
+                  ) : playable ? (
+                    <span className="text-emerald-300">▶ Click card to play now!</span>
+                  ) : (
+                    <span className="text-stone-400">⏳ Playable on your next turn</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-200">{meta.desc}</p>
+          </div>
+        );
+      })()}
+
+      {/* Warning Before Ending Turn */}
+      {confirmEndTurnOpen && isMyTurn && state.phase === 'main' && (() => {
+        const available: string[] = [];
+        if (canAffordRoad) available.push('Road');
+        if (canAffordSettlement) available.push('Settlement');
+        if (canAffordCity) available.push('City');
+        if (canAffordDev) available.push('Dev Card');
+        if ((me.wildcards || 0) > 0) available.push('ANY (?) Card');
+        const hasPlayableDev =
+          !state.playedDevCardThisTurn &&
+          unplayedDevCards.some(
+            (c) => c.type !== 'victory_point' && c.boughtTurn < state.turnNumber
+          );
+        if (hasPlayableDev) available.push('Playable Dev Card');
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="pixel-panel w-full max-w-sm bg-[#181c26] border-2 border-amber-400 p-5 text-[#f8fafc] space-y-4 shadow-2xl">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-amber-500/20 border-2 border-amber-400/70">
+                  <SkipForward className="w-5 h-5 text-amber-300" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base text-amber-50">End Your Turn?</h3>
+                  <p className="text-xs text-slate-400">Double-check before passing the dice.</p>
+                </div>
+              </div>
+              {available.length > 0 && (
+                <div className="text-xs text-amber-200 bg-amber-500/15 border-2 border-amber-400/50 p-3 font-semibold">
+                  ⚠️ You can still use/build: <b className="text-white">{available.join(', ')}</b>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  onClick={() => setConfirmEndTurnOpen(false)}
+                  className="pixel-btn py-2.5 bg-[#222836] hover:bg-[#2c3446] border-2 border-amber-500/50 text-amber-100 font-bold text-xs cursor-pointer"
+                >
+                  Keep Playing
+                </button>
+                <button
+                  onClick={() => {
+                    setConfirmEndTurnOpen(false);
+                    onEndTurn();
+                  }}
+                  className="pixel-btn py-2.5 bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-200 text-stone-950 font-black text-xs cursor-pointer"
+                >
+                  Yes, End Turn
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Are You Sure? Leave Match Confirmation */}
       {confirmLeaveOpen && (
