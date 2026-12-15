@@ -180,7 +180,7 @@ export default function App() {
       setDrawStrokes((cur) => [...cur.slice(-30), stroke]);
       setTimeout(() => {
         setDrawStrokes((cur) => cur.filter((s) => s.id !== stroke.id));
-      }, 10000);
+      }, 3500);
     });
 
     socket.on('clear_drawings', () => {

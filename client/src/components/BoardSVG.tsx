@@ -1411,7 +1411,7 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
             {drawStrokes.map((st) => {
               const pts = st.points.map((p) => `${p.x},${p.y}`).join(' ');
               return (
-                <g key={st.id}>
+                <g key={st.id} style={{ animation: 'penFadeOut 3.5s ease-out forwards' }}>
                   <polyline
                     points={pts}
                     fill="none"
