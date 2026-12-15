@@ -291,6 +291,7 @@ export interface GameState {
   stealCandidates: string[]; // playerIds eligible to be stolen from
   players: PlayerState[];
   board: BoardState | null;
+  previewBoard?: BoardState | null; // Synced lobby map preview shared with all players
   devCardDeckCount: number;
   activeTrades: TradeOffer[];
   logs: LogEntry[];

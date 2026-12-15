@@ -351,6 +351,7 @@ export default function App() {
           onChangeColor={(color: PlayerColor) => socket.emit('change_color', color)}
           onChangeStyles={(styles) => socket.emit('change_styles', styles)}
           onChangeTeam={(playerId, team) => socket.emit('change_team', { playerId, team })}
+          onShufflePreview={() => socket.emit('shuffle_preview')}
           onAddBot={() => socket.emit('add_bot')}
           onRemovePlayer={(pid: string) => socket.emit('remove_player', pid)}
           onToggleReady={() => socket.emit('toggle_ready')}

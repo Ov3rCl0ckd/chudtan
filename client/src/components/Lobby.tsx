@@ -60,6 +60,7 @@ interface LobbyProps {
   onChangeColor: (color: PlayerColor) => void;
   onChangeStyles: (styles: { houseStyle?: HouseStyle; cityStyle?: CityStyle }) => void;
   onChangeTeam: (playerId: string, team: TeamId) => void;
+  onShufflePreview: () => void;
   onAddBot: () => void;
   onRemovePlayer: (playerId: string) => void;
   onToggleReady: () => void;
@@ -82,6 +83,7 @@ export const Lobby: React.FC<LobbyProps> = ({
   onChangeColor,
   onChangeStyles,
   onChangeTeam,
+  onShufflePreview,
   onAddBot,
   onRemovePlayer,
   onToggleReady,
@@ -431,8 +433,9 @@ export const Lobby: React.FC<LobbyProps> = ({
                     Map Preview — {mapDef.name}
                   </h2>
                   <button
-                    onClick={() => setPreviewSeed((s) => s + 1)}
+                    onClick={onShufflePreview}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#222836] hover:bg-[#2c3446] border border-amber-700/35 text-xs font-bold text-amber-200 cursor-pointer"
+                    title="Shuffle the map preview for everyone in the lobby"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Shuffle Preview
@@ -441,6 +444,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
                 <MapPreviewSVG
                   mapId={gameState.settings.mapId}
+                  board={gameState.previewBoard}
                   seed={previewSeed}
                   largeMap={Boolean(gameState.settings.largeMap)}
                   goldTiles={Boolean(gameState.settings.goldTiles)}
@@ -595,9 +599,9 @@ export const Lobby: React.FC<LobbyProps> = ({
                       </button>
                     </div>
 
-                    <div className="bg-[#222836] p-3 border border-amber-700/25 flex flex-col justify-between">
+                    <div className="bg-[#222836] p-3 rounded-xl border border-amber-700/25 flex flex-col justify-between">
                       <label className="text-xs text-stone-400" title="Share resources & collaborate to build and win together as a team!">
-                        🤝 Teams Mode
+                        Teams
                       </label>
                       <button
                         disabled={!isHost}
@@ -606,13 +610,13 @@ export const Lobby: React.FC<LobbyProps> = ({
                             teamsEnabled: !gameState.settings.teamsEnabled,
                           })
                         }
-                        className={`mt-1.5 py-1.5 text-xs font-extrabold cursor-pointer ${
+                        className={`mt-1.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer ${
                           gameState.settings.teamsEnabled
-                            ? 'bg-amber-500/25 text-amber-200 border border-amber-400/70'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                             : 'bg-[#131720] text-stone-400 border border-amber-700/30'
                         }`}
                       >
-                        {gameState.settings.teamsEnabled ? 'TEAMS ON' : 'SOLO (FFA)'}
+                        {gameState.settings.teamsEnabled ? 'ON' : 'OFF'}
                       </button>
                     </div>
 

@@ -436,6 +436,10 @@ export class RoomManager {
           stealCandidates: [],
           players: [hostPlayer],
           board: null,
+          previewBoard: generateBoard(mapId, {
+            goldTiles: settings.goldTiles,
+            largeMap: settings.largeMap,
+          }),
           devCardDeckCount: 25,
           activeTrades: [],
           logs: [],
@@ -570,9 +574,29 @@ export class RoomManager {
           if (!p.team) p.team = idx % 2 === 0 ? 'A' : 'B';
         });
       }
+      const mapChanged =
+        partial.mapId !== undefined ||
+        partial.largeMap !== undefined ||
+        partial.goldTiles !== undefined;
       room.state.settings = next;
+      if (mapChanged || !room.state.previewBoard) {
+        room.state.previewBoard = generateBoard(next.mapId, {
+          goldTiles: next.goldTiles,
+          largeMap: next.largeMap,
+        });
+      }
       this.broadcastState(room);
       this.io.emit('rooms_list', this.getPublicRooms());
+    });
+
+    socket.on('shuffle_preview', () => {
+      const room = getRoom();
+      if (!room || !currentPlayerId || room.state.phase !== 'lobby') return;
+      room.state.previewBoard = generateBoard(room.state.settings.mapId, {
+        goldTiles: room.state.settings.goldTiles,
+        largeMap: room.state.settings.largeMap,
+      });
+      this.broadcastState(room);
     });
 
     socket.on('change_color', (color: PlayerColor) => {
@@ -654,10 +678,13 @@ export class RoomManager {
         p.wildcards = 1;
         p.ready = true;
       }
-      room.state.board = generateBoard(room.state.settings.mapId, {
-        goldTiles: Boolean(room.state.settings.goldTiles),
-        largeMap: Boolean(room.state.settings.largeMap),
-      });
+      room.state.board =
+        room.state.previewBoard ||
+        generateBoard(room.state.settings.mapId, {
+          goldTiles: Boolean(room.state.settings.goldTiles),
+          largeMap: Boolean(room.state.settings.largeMap),
+        });
+      room.state.previewBoard = null;
       room.devCardDeck = createDevCardDeck(room.state.players.length);
       room.balancedDiceDeck = createBalancedDiceDeck();
       room.state.devCardDeckCount = room.devCardDeck.length;
@@ -747,6 +774,10 @@ export class RoomManager {
       }
       room.state.phase = 'lobby';
       room.state.board = null;
+      room.state.previewBoard = generateBoard(room.state.settings.mapId, {
+        goldTiles: room.state.settings.goldTiles,
+        largeMap: room.state.settings.largeMap,
+      });
       room.state.winnerId = null;
       room.state.winnerTeam = null;
       room.state.activeTrades = [];

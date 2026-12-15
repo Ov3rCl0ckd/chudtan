@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  BoardState,
   HEX_SIZE,
   MAP_DEFINITIONS,
   MapId,
@@ -13,6 +14,7 @@ import { getMapTheme } from '../lib/mapThemes';
 interface MapPreviewSVGProps {
   mapId: MapId;
   seed?: number;
+  board?: BoardState | null;
   largeMap?: boolean;
   goldTiles?: boolean;
   className?: string;
@@ -32,14 +34,18 @@ const MINI_TERRAIN_FILL: Record<TerrainType, string> = {
 export const MapPreviewSVG: React.FC<MapPreviewSVGProps> = ({
   mapId,
   seed = 0,
+  board: providedBoard = null,
   largeMap = false,
   goldTiles,
   className = 'w-full h-52',
 }) => {
-  const board = useMemo(() => {
+  const generatedBoard = useMemo(() => {
+    if (providedBoard) return null;
     void seed;
     return generateBoard(mapId, { largeMap, goldTiles });
-  }, [mapId, seed, largeMap, goldTiles]);
+  }, [mapId, seed, largeMap, goldTiles, providedBoard]);
+
+  const board = providedBoard || generatedBoard!;
 
   const bounds = useMemo(() => {
     let minX = Infinity,
@@ -105,18 +111,6 @@ export const MapPreviewSVG: React.FC<MapPreviewSVGProps> = ({
                 stroke={hex.terrain === 'sea' ? '#166d98' : '#f1dfb9'}
                 strokeWidth={3}
               />
-              {hex.terrain === 'gold' && (
-                <circle cx={cx} cy={cy} r={14} fill="#fef08a" stroke="#a16207" strokeWidth={2} />
-              )}
-              {hex.numberToken && hex.terrain !== 'gold' && (
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={11}
-                  fill={hex.numberToken === 6 || hex.numberToken === 8 ? '#dc2626' : '#fbf3dc'}
-                  opacity={0.9}
-                />
-              )}
             </g>
           );
         })}
