@@ -927,9 +927,9 @@ export const GameView: React.FC<GameViewProps> = ({
             })()}
           </div>
 
-          {/* Active Colonist.io Trade Offer Cards — anchored bottom-right in open ocean so never overlaps left card dock */}
+          {/* Active Colonist.io Trade Offer Cards — anchored bottom-right above Pen button */}
           {state.activeTrades.length > 0 && (
-            <div className="absolute bottom-3 right-3 z-30 space-y-2.5 w-80 max-w-[90vw]">
+            <div className="absolute bottom-16 right-3 z-30 space-y-2.5 w-80 max-w-[90vw]">
               {state.activeTrades.map((tr) => {
                 const proposer = state.players.find((p) => p.id === tr.fromPlayerId);
                 if (!proposer) return null;
