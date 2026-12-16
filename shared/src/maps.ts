@@ -603,27 +603,31 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
 
     case 'canada': {
       // Realistic Canada silhouette:
-      // Arctic Islands (Victoria & Baffin), Northwest Passage (~), Yukon/BC Rockies,
-      // wide flat Prairie border, deep Hudson Bay (~), Southern Ontario peninsula,
-      // Quebec/Labrador, Gulf of St. Lawrence (~), Maritimes & Newfoundland!
+      // Ellesmere & Baffin Islands (NE), Victoria Island (N), Yukon/BC Pacific coast (W),
+      // wide flat 49th-parallel Prairie border (SW-Center), deep U-shaped Hudson Bay (~),
+      // Southern Ontario peninsula dipping south, Quebec/Labrador, Nova Scotia & Newfoundland!
       const typed = parseAsciiMap(
         large
           ? [
-              '. . . . M P . . . M M . .',
-              '. . . M F ~ ~ ~ M F M . .',
-              '. M M F P P ~ ~ ~ ~ F M .',
-              'F M W W P P ~ ~ ~ F H M F',
-              'G M H W W W P ~ F F H ~ F',
-              '. F M H W W W F F P ~ F .',
-              '. . . . . . . W F H . . .',
+              '. . . . . . . . M P . . . . .',
+              '. . . . M F . . . M F . . . .',
+              '. M F P P . ~ . . . M F . . .',
+              'M M F W P P ~ ~ ~ ~ . . . . .',
+              '. F M W W P P ~ ~ ~ F M . . .',
+              '. G M W W W P ~ ~ F F M F . .',
+              '. . F M W W W P F F H ~ F . .',
+              '. . . . . . . W F P ~ F . . .',
+              '. . . . . . . . W . . . . . .',
             ]
           : [
-              '. . . M M . . M M . .',
-              '. . ~ ~ ~ ~ ~ ~ M F .',
-              '. M F P P ~ ~ ~ F M .',
-              'F M W W P ~ ~ F F M F',
-              'G F M W W W P F H ~ F',
-              '. . . . . . W F H F .',
+              '. . . . . . . M . . . . .',
+              '. . . M F . . . M M . . .',
+              '. M F P . . . . . M F . .',
+              'M F P W P . ~ ~ ~ . . . .',
+              '. F M W P P ~ ~ F M . . .',
+              '. G M W W P ~ F F M F . .',
+              '. . F W W W P F F ~ F . .',
+              '. . . . . . W F . F . . .',
             ]
       );
       const specs = assignNumberTokens(typed);
