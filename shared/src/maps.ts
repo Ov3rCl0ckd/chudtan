@@ -634,7 +634,24 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
             ]
       );
       const specs = assignNumberTokens(typed);
-      return buildBoardGraph(mapId, specs, shuffle(large ? LARGE_PORTS : MED_PORTS));
+      const canadaPorts: PortType[] = large
+        ? [
+            'any', 'any', 'any', 'any', 'any', 'any', 'any',
+            'wood', 'wood', 'wood',
+            'brick', 'brick', 'brick',
+            'sheep', 'sheep', 'sheep',
+            'wheat', 'wheat', 'wheat',
+            'ore', 'ore', 'ore',
+          ]
+        : [
+            'any', 'any', 'any', 'any', 'any', 'any',
+            'wood', 'wood',
+            'brick', 'brick',
+            'sheep', 'sheep',
+            'wheat', 'wheat',
+            'ore', 'ore',
+          ];
+      return buildBoardGraph(mapId, specs, shuffle(canadaPorts));
     }
   }
 }
