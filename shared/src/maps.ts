@@ -606,30 +606,31 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
       // Alert/Ellesmere peak (top), Victoria & Baffin Arctic fan, Yukon/BC west coast,
       // gentle Prairie curve, deep Hudson Bay (~), Southern Ontario dipping to Windsor,
       // Quebec & Labrador wrapping east, Gulf of St. Lawrence (~), Newfoundland & Nova Scotia!
+      // Uses 'X' for balanced Wood/Brick/Wool/Grain/Ore distribution + Desert (D) & Gold (G)!
       const typed = parseAsciiMap(
         large
           ? [
-              '. . . . . . . . M . . . . . .',
-              '. . . . . . M M F . . . . . .',
-              '. . . . M P . F M M . . . . .',
-              '. . M F P P M P . M F . . . .',
-              '. M M F W P P ~ ~ ~ ~ . . . .',
-              '. F M W W P P ~ ~ ~ F M . . .',
-              '. G M W W W P ~ ~ F F M F . .',
-              '. F M W W W P F F F H ~ F F .',
-              '. . . . . . . W F F ~ F . . .',
-              '. . . . . . . . W . . . . . .',
+              '. . . . . . . . X . . . . . .',
+              '. . . . . . X X X . . . . . .',
+              '. . . . X X . X X X . . . . .',
+              '. . X X X X X X . X X . . . .',
+              '. X X X X D X ~ ~ ~ ~ . . . .',
+              '. X X X X X X ~ ~ ~ X X . . .',
+              '. G X X X X X ~ ~ X X X X . .',
+              '. X X X X X X X X X G ~ X X .',
+              '. . . . . . . X X X ~ X . . .',
+              '. . . . . . . . X . . . . . .',
             ]
           : [
-              '. . . . . . . M . . . . .',
-              '. . . . . M M F . . . . .',
-              '. . . M P . F M M . . . .',
-              '. . M F P M P . M F . . .',
-              '. M F W P P ~ ~ ~ . . . .',
-              '. F M W P P ~ ~ F M . . .',
-              '. G M W W P ~ F F M F . .',
-              '. . F W W P F F F ~ F . .',
-              '. . . . . . . W F . F . .',
+              '. . . . . . . X . . . . .',
+              '. . . . . X X X . . . . .',
+              '. . . X X . X X X . . . .',
+              '. . X X X X X . X X . . .',
+              '. X X X D X ~ ~ ~ . . . .',
+              '. X X X X X ~ ~ X X . . .',
+              '. G X X X X ~ X X X X . .',
+              '. . X X X X X X X ~ X . .',
+              '. . . . . . . X X . X . .',
             ]
       );
       const specs = assignNumberTokens(typed);
