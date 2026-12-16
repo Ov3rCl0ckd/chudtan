@@ -116,13 +116,13 @@ export const MAP_DEFINITIONS: Record<MapId, MapDefinition> = {
     id: 'canada',
     name: 'Canada',
     description:
-      'Realistic Canadian silhouette — Arctic islands, BC Rockies, Prairies, Hudson Bay, Southern Ontario, Quebec & Maritimes.',
+      'True-to-map Canada — Ellesmere & Baffin Arctic, Yukon/BC, Prairies, Hudson Bay, Southern Ontario, Quebec, Labrador & Maritimes.',
     recommendedPlayers: '3–6 Players',
     minPlayers: 2,
     maxPlayers: 6,
     defaultVpToWin: 10,
-    badge: 'Country • 34 Hexes',
-    hexCount: 34,
+    badge: 'Country • 42 Hexes',
+    hexCount: 42,
   },
 };
 
@@ -602,32 +602,34 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
     }
 
     case 'canada': {
-      // Realistic Canada silhouette:
-      // Ellesmere & Baffin Islands (NE), Victoria Island (N), Yukon/BC Pacific coast (W),
-      // wide flat 49th-parallel Prairie border (SW-Center), deep U-shaped Hudson Bay (~),
-      // Southern Ontario peninsula dipping south, Quebec/Labrador, Nova Scotia & Newfoundland!
+      // True-to-map Canada silhouette matched directly to Canada's real borders:
+      // Alert/Ellesmere peak (top), Victoria & Baffin Arctic fan, Yukon/BC west coast,
+      // gentle Prairie curve, deep Hudson Bay (~), Southern Ontario dipping to Windsor,
+      // Quebec & Labrador wrapping east, Gulf of St. Lawrence (~), Newfoundland & Nova Scotia!
       const typed = parseAsciiMap(
         large
           ? [
-              '. . . . . . . . M P . . . . .',
-              '. . . . M F . . . M F . . . .',
-              '. M F P P . ~ . . . M F . . .',
-              'M M F W P P ~ ~ ~ ~ . . . . .',
+              '. . . . . . . . M . . . . . .',
+              '. . . . . . M M F . . . . . .',
+              '. . . . M P . F M M . . . . .',
+              '. . M F P P M P . M F . . . .',
+              '. M M F W P P ~ ~ ~ ~ . . . .',
               '. F M W W P P ~ ~ ~ F M . . .',
               '. G M W W W P ~ ~ F F M F . .',
-              '. . F M W W W P F F H ~ F . .',
-              '. . . . . . . W F P ~ F . . .',
+              '. F M W W W P F F F H ~ F F .',
+              '. . . . . . . W F F ~ F . . .',
               '. . . . . . . . W . . . . . .',
             ]
           : [
               '. . . . . . . M . . . . .',
-              '. . . M F . . . M M . . .',
-              '. M F P . . . . . M F . .',
-              'M F P W P . ~ ~ ~ . . . .',
+              '. . . . . M M F . . . . .',
+              '. . . M P . F M M . . . .',
+              '. . M F P M P . M F . . .',
+              '. M F W P P ~ ~ ~ . . . .',
               '. F M W P P ~ ~ F M . . .',
               '. G M W W P ~ F F M F . .',
-              '. . F W W W P F F ~ F . .',
-              '. . . . . . W F . F . . .',
+              '. . F W W P F F F ~ F . .',
+              '. . . . . . . W F . F . .',
             ]
       );
       const specs = assignNumberTokens(typed);
