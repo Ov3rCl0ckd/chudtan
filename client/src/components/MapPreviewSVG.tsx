@@ -106,6 +106,8 @@ export const MapPreviewSVG: React.FC<MapPreviewSVGProps> = ({
                 fill={
                   mapId === 'japan' && hex.terrain === 'forest'
                     ? '#f472b6'
+                    : mapId === 'canada' && hex.terrain === 'forest'
+                    ? '#dc2626'
                     : MINI_TERRAIN_FILL[hex.terrain]
                 }
                 stroke={hex.terrain === 'sea' ? '#166d98' : '#f1dfb9'}

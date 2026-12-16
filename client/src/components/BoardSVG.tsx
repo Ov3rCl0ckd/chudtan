@@ -759,7 +759,19 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
         <defs>
           {/* Pixelated 16-bit PNG Tile Patterns (objectBoundingBox fills each hex cleanly!) */}
           {(
-            ['forest', 'forest_japan', 'hills', 'pasture', 'fields', 'mountains', 'desert', 'gold'] as const
+            [
+              'forest',
+              'forest_japan',
+              'forest_canada',
+              'hills',
+              'pasture',
+              'pasture_canada',
+              'fields',
+              'mountains',
+              'mountains_canada',
+              'desert',
+              'gold',
+            ] as const
           ).map((t) => (
               <pattern
                 key={`pat_${t}`}
@@ -931,6 +943,12 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                       ? pal.base
                       : board.mapId === 'japan' && hex.terrain === 'forest'
                       ? 'url(#tile-png-forest_japan)'
+                      : board.mapId === 'canada' && hex.terrain === 'forest'
+                      ? 'url(#tile-png-forest_canada)'
+                      : board.mapId === 'canada' && hex.terrain === 'mountains'
+                      ? 'url(#tile-png-mountains_canada)'
+                      : board.mapId === 'canada' && hex.terrain === 'pasture'
+                      ? 'url(#tile-png-pasture_canada)'
                       : `url(#tile-png-${hex.terrain})`
                   }
                   stroke={
@@ -938,6 +956,10 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
                       ? '#ff2a6d'
                       : board.mapId === 'japan' && hex.terrain === 'forest'
                       ? '#db2777'
+                      : board.mapId === 'canada' && hex.terrain === 'forest'
+                      ? '#b91c1c'
+                      : board.mapId === 'canada' && hex.terrain === 'mountains'
+                      ? '#38bdf8'
                       : pal.edge
                   }
                   strokeWidth={isRobberTarget ? 4.5 : 3}
