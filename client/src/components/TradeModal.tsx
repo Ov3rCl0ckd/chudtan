@@ -7,7 +7,6 @@ import {
   ResourceType,
   canBankTradeBundle,
   emptyResources,
-  getTradeRate,
   totalResources,
 } from '@catan/shared';
 import { ArrowLeftRight, Landmark, RotateCcw, Users, X } from 'lucide-react';
@@ -100,15 +99,6 @@ export const TradeModal: React.FC<TradeModalProps> = ({
     RESOURCES.every((r) => offering[r] <= me.resources[r]) &&
     totalOff <= totalResources(me.resources);
   const remainingAnyToGive = Math.max(0, totalResources(me.resources) - totalOff);
-
-  const addGive = (r: ResourceType, amount = 1) => {
-    // Official Catan rule: cannot offer and request the same resource; clear it from Want if present
-    setRequesting((prev) => (prev[r] > 0 ? { ...prev, [r]: 0 } : prev));
-    setOffering((prev) => ({
-      ...prev,
-      [r]: Math.min(me.resources[r], prev[r] + amount),
-    }));
-  };
 
   const removeGive = (r: ResourceType) => {
     setOffering((prev) => ({ ...prev, [r]: Math.max(0, prev[r] - 1) }));
@@ -260,12 +250,20 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             </div>
           </div>
 
-          {/* GIVE SECTION (Bottom — right above your hand cards!) */}
+          {/* GIVE SECTION (Bottom — click your actual hand cards below to add!) */}
           <div className="space-y-1.5 pt-2 border-t border-amber-700/30">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-rose-300">
                 Give ({totalOff})
               </span>
+              <button
+                disabled={remainingAnyToGive <= 0}
+                onClick={() => setOfferingAny((c) => c + 1)}
+                className="px-2 py-0.5 text-[10px] font-extrabold bg-amber-950/75 border border-amber-400/70 hover:border-amber-200 disabled:opacity-35 text-amber-200 cursor-pointer"
+                title="Offer ANY card from your hand (open player trade)"
+              >
+                + ? ANY
+              </button>
             </div>
 
             <div className="min-h-[48px] p-1.5 bg-[#10141c] border-2 border-amber-700/35 flex items-center">
@@ -274,53 +272,8 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 offeringAny,
                 removeGive,
                 () => setOfferingAny((c) => Math.max(0, c - 1)),
-                'Click your resources below...'
+                'Click your cards in the dock below to add...'
               )}
-            </div>
-
-            <div className="grid grid-cols-6 gap-1">
-              {RESOURCES.map((r) => {
-                const avail = Math.min(
-                  me.resources[r] - offering[r],
-                  remainingAnyToGive
-                );
-                const rate = getTradeRate(state.board!, me.id, r);
-                return (
-                  <div key={r} className="flex flex-col gap-1">
-                    <button
-                      disabled={avail <= 0}
-                      onClick={() => addGive(r, 1)}
-                      className="pixel-btn p-1.5 bg-[#222836] border-2 border-amber-700/45 hover:border-amber-400 disabled:opacity-35 flex flex-col items-center cursor-pointer"
-                      title={`Add 1 ${RESOURCE_META[r].label} (${avail} left)`}
-                    >
-                      <ResourceIcon type={r} className="w-6 h-6" />
-                      <span className="text-[11px] font-bold text-amber-100 mt-0.5">{avail}</span>
-                    </button>
-                    {isMyTurn && !isCounter && (
-                      <button
-                        disabled={avail < rate}
-                        onClick={() => addGive(r, rate)}
-                        className="py-0.5 text-[10px] font-bold bg-[#131720] hover:bg-amber-500/25 disabled:opacity-30 border border-amber-600/40 text-amber-300 cursor-pointer"
-                        title={`Quick-add ${rate} for Bank (${rate}:1)`}
-                      >
-                        {rate}:1
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-              {/* ANY (?) Give Card */}
-              <div className="flex flex-col gap-1">
-                <button
-                  disabled={remainingAnyToGive <= 0}
-                  onClick={() => setOfferingAny((c) => c + 1)}
-                  className="pixel-btn p-1.5 bg-amber-950/75 border-2 border-amber-400/70 hover:border-amber-200 disabled:opacity-35 flex flex-col items-center justify-center cursor-pointer h-[52px]"
-                  title="Offer ANY card from your hand (open player trade)"
-                >
-                  <span className="text-lg font-black text-amber-300 leading-none">?</span>
-                  <span className="text-[10px] font-bold text-amber-200 mt-0.5">ANY</span>
-                </button>
-              </div>
             </div>
           </div>
 
