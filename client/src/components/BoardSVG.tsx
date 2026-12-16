@@ -708,34 +708,47 @@ export const BoardSVG: React.FC<BoardSVGProps> = ({
         </button>
       </div>
 
-      {/* Pointer Pen Control (Bottom-Right) */}
-      {onTogglePen && (
-        <div
-          className="pixel-panel-sm absolute bottom-3 right-3 z-20 flex items-center gap-1 border-2 p-1"
-          style={{ backgroundColor: theme.panelBg, borderColor: penMode ? '#fbbf24' : theme.borderColor }}
+      {/* Recenter Camera + Pointer Pen Controls (Bottom-Right) */}
+      <div
+        className="pixel-panel-sm absolute bottom-3 right-3 z-20 flex items-center gap-1 border-2 p-1"
+        style={{ backgroundColor: theme.panelBg, borderColor: penMode ? '#fbbf24' : theme.borderColor }}
+      >
+        <button
+          onClick={() => {
+            setZoom(defaultZoom);
+            setPan({ x: 0, y: 0 });
+          }}
+          className="px-2.5 h-8 text-xs font-bold text-amber-100 hover:bg-white/10 cursor-pointer flex items-center gap-1"
+          title="Recenter camera on the map"
         >
-          <button
-            onClick={onTogglePen}
-            className={`px-2.5 h-8 text-xs font-bold border cursor-pointer flex items-center gap-1.5 ${
-              penMode
-                ? 'bg-amber-400 border-amber-200 text-[#111318]'
-                : 'bg-transparent border-transparent text-amber-100 hover:bg-white/10'
-            }`}
-            title="Toggle Pointer Pen to draw on the board for everyone!"
-          >
-            ✏️ {penMode ? 'Drawing' : 'Pen'}
-          </button>
-          {drawStrokes.length > 0 && onClearDrawings && (
+          ⌖ Recenter
+        </button>
+        {onTogglePen && (
+          <>
+            <div className="w-[2px] h-5 bg-white/15 mx-0.5" />
             <button
-              onClick={onClearDrawings}
-              className="px-2 h-8 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-              title="Clear all drawings on the board"
+              onClick={onTogglePen}
+              className={`px-2.5 h-8 text-xs font-bold border cursor-pointer flex items-center gap-1.5 ${
+                penMode
+                  ? 'bg-amber-400 border-amber-200 text-[#111318]'
+                  : 'bg-transparent border-transparent text-amber-100 hover:bg-white/10'
+              }`}
+              title="Toggle Pointer Pen to draw on the board for everyone!"
             >
-              Clear
+              ✏️ {penMode ? 'Drawing' : 'Pen'}
             </button>
-          )}
-        </div>
-      )}
+            {drawStrokes.length > 0 && onClearDrawings && (
+              <button
+                onClick={onClearDrawings}
+                className="px-2 h-8 text-xs font-bold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                title="Clear all drawings on the board"
+              >
+                Clear
+              </button>
+            )}
+          </>
+        )}
+      </div>
 
       <svg
         ref={svgRef}
