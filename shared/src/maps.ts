@@ -115,13 +115,14 @@ export const MAP_DEFINITIONS: Record<MapId, MapDefinition> = {
   canada: {
     id: 'canada',
     name: 'Canada',
-    description: 'Coast-to-coast 30-hex Canadian wilderness: Rockies, Prairies, Hudson Bay & Maple forests.',
-    recommendedPlayers: '3–5 Players',
+    description:
+      'Realistic Canadian silhouette — Arctic islands, BC Rockies, Prairies, Hudson Bay, Southern Ontario, Quebec & Maritimes.',
+    recommendedPlayers: '3–6 Players',
     minPlayers: 2,
     maxPlayers: 6,
     defaultVpToWin: 10,
-    badge: 'Country • 30 Hexes',
-    hexCount: 30,
+    badge: 'Country • 34 Hexes',
+    hexCount: 34,
   },
 };
 
@@ -601,23 +602,28 @@ function generateRawBoard(mapId: MapId, large = false): BoardState {
     }
 
     case 'canada': {
-      // Wide northern frontier: BC Rockies, Prairies, Hudson Bay (~), Ontario/Quebec Maple Forests, Maritimes!
+      // Realistic Canada silhouette:
+      // Arctic Islands (Victoria & Baffin), Northwest Passage (~), Yukon/BC Rockies,
+      // wide flat Prairie border, deep Hudson Bay (~), Southern Ontario peninsula,
+      // Quebec/Labrador, Gulf of St. Lawrence (~), Maritimes & Newfoundland!
       const typed = parseAsciiMap(
         large
           ? [
-              '. M F P ~ ~ M F . .',
-              'F M W P ~ ~ F M F .',
-              'F M W W P ~ F H F F',
-              'G M H W W P F F P F',
-              '. F M H W W F P H .',
-              '. . . . W F H . . .',
+              '. . . . M P . . . M M . .',
+              '. . . M F ~ ~ ~ M F M . .',
+              '. M M F P P ~ ~ ~ ~ F M .',
+              'F M W W P P ~ ~ ~ F H M F',
+              'G M H W W W P ~ F F H ~ F',
+              '. F M H W W W F F P ~ F .',
+              '. . . . . . . W F H . . .',
             ]
           : [
-              '. M F ~ ~ M F .',
-              'F M W P ~ F M F',
-              'G M W W P F H F',
-              '. F H W P F P .',
-              '. . . W F H . .',
+              '. . . M M . . M M . .',
+              '. . ~ ~ ~ ~ ~ ~ M F .',
+              '. M F P P ~ ~ ~ F M .',
+              'F M W W P ~ ~ F F M F',
+              'G F M W W W P F H ~ F',
+              '. . . . . . W F H F .',
             ]
       );
       const specs = assignNumberTokens(typed);
